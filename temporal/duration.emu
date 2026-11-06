@@ -1176,9 +1176,10 @@
           </tr>
           <tr>
             <td>[[NudgedEpochNanoseconds]]</td>
-            <td>an epoch nanoseconds count</td>
+            <td>an integer</td>
             <td>
-              The epoch nanoseconds count corresponding to the rounded duration, relative to the starting point.
+              Nominally, the epoch nanoseconds count corresponding to the rounded duration, relative to the starting point.
+              It may be outside of the range of an epoch nanoseconds count.
             </td>
           </tr>
           <tr>
@@ -1373,11 +1374,12 @@
           1. Let _didRoundBeyondDay_ be *true*.
           1. Let _dayDelta_ be _sign_.
           1. Set _roundedTimeDuration_ to ? RoundTimeDurationToIncrement(_beyondDaySpan_, _increment_ × _unitLength_, _roundingMode_).
-          1. Let _nudgedEpochNanoseconds_ be AddTimeDurationToEpochNanoseconds(_roundedTimeDuration_, _endEpochNanoseconds_).
+          1. Let _nudgedEpochNanoseconds_ be _endEpochNanoseconds_ + _roundedTimeDuration_.
         1. Else,
           1. Let _didRoundBeyondDay_ be *false*.
           1. Let _dayDelta_ be 0.
-          1. Let _nudgedEpochNanoseconds_ be AddTimeDurationToEpochNanoseconds(_roundedTimeDuration_, _startEpochNanoseconds_).
+          1. Let _nudgedEpochNanoseconds_ be _startEpochNanoseconds_ + _roundedTimeDuration_.
+        1. NOTE: IsWithinEpochNanosecondsInterval(_nudgedEpochNanoseconds_) may be *false* if _timeZone_ has a transition within 24 hours of MaxEpochNanoseconds. At the time of writing, there is no such time zone.
         1. Let _dateDuration_ be ! AdjustDateDurationRecord(_duration_.[[Date]], _duration_.[[Date]].[[Days]] + _dayDelta_).
         1. Let _resultDuration_ be CombineDateAndTimeDuration(_dateDuration_, _roundedTimeDuration_).
         1. Return the Duration Nudge Result Record { [[Duration]]: _resultDuration_, [[NudgedEpochNanoseconds]]: _nudgedEpochNanoseconds_, [[DidExpandCalendarUnit]]: _didRoundBeyondDay_ }.
@@ -1410,7 +1412,8 @@
         1. Let _dayDelta_ be _roundedWholeDays_ - _wholeDays_.
         1. If _dayDelta_ &lt; 0, let _dayDeltaSign_ be -1; else if _dayDelta_ > 0, let _dayDeltaSign_ be 1; else let _dayDeltaSign_ be 0.
         1. If _dayDeltaSign_ = TimeDurationSign(_timeDuration_), let _didExpandDays_ be *true*; else let _didExpandDays_ be *false*.
-        1. Let _nudgedEpochNanoseconds_ be AddTimeDurationToEpochNanoseconds(_diffTime_, _destEpochNanoseconds_).
+        1. Let _nudgedEpochNanoseconds_ be _destEpochNanoseconds_ + _diffTime_.
+        1. NOTE: IsWithinEpochNanosecondsInterval(_nudgedEpochNanoseconds_) may be *false*; abs(_nudgedEpochNanoseconds_) may be as large as 11 × MaxEpochNanoseconds here.
         1. Let _days_ be 0.
         1. Let _remainder_ be _roundedTime_.
         1. If _largestUnit_ is a date unit, then
@@ -1427,7 +1430,7 @@
         BubbleRelativeDuration (
           _sign_: -1 or 1,
           _duration_: an Internal Duration Record,
-          _nudgedEpochNanoseconds_: an epoch nanoseconds count,
+          _nudgedEpochNanoseconds_: an integer,
           _isoDateTime_: an ISO Date-Time Record,
           _timeZone_: either an available time zone identifier or ~no-time-zone~,
           _calendar_: a known calendar type,
