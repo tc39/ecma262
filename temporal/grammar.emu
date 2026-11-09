@@ -549,6 +549,70 @@
     </emu-table>
   </emu-clause>
 
+  <emu-clause id="sec-runtime-semantics-parsetimezoneoffsetstring" oldids="sec-parsetimezoneoffsetstring sec-istimezoneoffsetstring" type="sdo">
+    <h1>Runtime Semantics: ParseTimeZoneOffsetString ( ): a UTC nanoseconds offset</h1>
+    <dl class="header">
+      <dt>description</dt>
+      <dd>It converts a parsed UTC offset string into a representation of that UTC offset as a number of nanoseconds.</dd>
+    </dl>
+
+    <emu-grammar>
+      UTCOffset :::
+        ASCIISign Hour
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hoursString_ be CodePointsToString(the source text matched by |Hour|).
+      1. Let _hours_ be ! SnapToInteger(_hoursString_, ~reject~).
+      1. Let _offsetNanoseconds_ be _hours_ × MillisecondsPerHour × NanosecondsPerMillisecond.
+      1. If CodePointsToString(the source text matched by |ASCIISign|) is *"-"*, return -_offsetNanoseconds_.
+      1. Return _offsetNanoseconds_.
+    </emu-alg>
+
+    <emu-grammar>
+      UTCOffset :::
+        ASCIISign Hour HourSubcomponents
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hoursString_ be CodePointsToString(the source text matched by |Hour|).
+      1. Let _hours_ be ! SnapToInteger(_hoursString_, ~reject~).
+      1. Let _hoursOffsetNanoseconds_ be ParseTimeZoneOffsetString of |HourSubcomponents|.
+      1. Let _subHourOffsetNanoseconds_ be _hours_ × MillisecondsPerHour × NanosecondsPerMillisecond.
+      1. Let _offsetNanoseconds_ be _hoursOffsetNanoseconds_ + _subHourOffsetNanoseconds_.
+      1. If CodePointsToString(the source text matched by |ASCIISign|) is *"-"*, then
+        1. Set _offsetNanoseconds_ to -_offsetNanoseconds_.
+      1. Return _offsetNanoseconds_.
+    </emu-alg>
+
+    <emu-grammar>
+      HourSubcomponents :::
+        TimeSeparator Minute
+    </emu-grammar>
+    <emu-alg>
+      1. Let _minutesString_ be CodePointsToString(the source text matched by |Minute|).
+      1. Let _minutes_ be ! SnapToInteger(_minutesString_, ~reject~).
+      1. Return _minutes_ × SecondsPerMinute × NanosecondsPerSecond.
+    </emu-alg>
+
+    <emu-grammar>
+      HourSubcomponents :::
+        TimeSeparator Minute TimeSeparator Second TemporalDecimalFraction?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _minutesString_ be CodePointsToString(the source text matched by |Minute|).
+      1. Let _minutes_ be ! SnapToInteger(_minutesString_, ~reject~).
+      1. Let _secondsString_ be CodePointsToString(the source text matched by |Second|).
+      1. Let _seconds_ be ! SnapToInteger(_secondsString_, ~reject~).
+      1. Let _wholeSeconds_ be _minutes_ × SecondsPerMinute + _seconds_.
+      1. If |TemporalDecimalFraction| is not present, then
+        1. Return _wholeSeconds_ × NanosecondsPerSecond.
+      1. Let _fraction_ be CodePointsToString(the source text matched by |TemporalDecimalFraction|).
+      1. Let _fractionDigits_ be the string-concatenation of _fraction_ and *"00000000"*.
+      1. Let _nanosecondsString_ be the substring of _fractionDigits_ from 1 to 10.
+      1. Let _nanoseconds_ be ! SnapToInteger(_nanosecondsString_, ~reject~).
+      1. Return _wholeSeconds_ × NanosecondsPerSecond + _nanoseconds_.
+    </emu-alg>
+  </emu-clause>
+
   <emu-clause id="sec-parsedatetimeutcoffset" type="abstract operation">
     <h1>
       ParseDateTimeUTCOffset (
