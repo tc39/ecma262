@@ -549,6 +549,66 @@
     </emu-table>
   </emu-clause>
 
+  <emu-clause id="sec-duration-parse-state-records">
+    <h1>Duration Parse State Records</h1>
+    <p>
+      A <dfn variants="Duration Parse State Records">Duration Parse State Record</dfn> is a Record used to represent intermediate state while parsing an ISO 8601 duration string.
+      Duration Parse State Records have the fields listed in <emu-xref href="#table-duration-parse-state-record-fields"></emu-xref>.
+    </p>
+    <emu-table id="table-duration-parse-state-record-fields" caption="Duration Parse State Record Fields">
+      <table>
+        <tr>
+          <th>Field Name</th>
+          <th>Value</th>
+        </tr>
+        <tr>
+          <td>[[Sign]]</td>
+          <td>either -1 or 1</td>
+        </tr>
+        <tr>
+          <td>[[Years]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Months]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Weeks]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Days]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Hours]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Minutes]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Seconds]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Milliseconds]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Microseconds]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+        <tr>
+          <td>[[Nanoseconds]]</td>
+          <td>a non-negative integer</td>
+        </tr>
+      </table>
+    </emu-table>
+  </emu-clause>
+
   <emu-clause id="sec-runtime-semantics-parsetimezoneoffsetstring" oldids="sec-parsetimezoneoffsetstring sec-istimezoneoffsetstring" type="sdo">
     <h1>Runtime Semantics: ParseTimeZoneOffsetString ( ): a UTC nanoseconds offset</h1>
     <dl class="header">
@@ -794,6 +854,266 @@
     </emu-alg>
   </emu-clause>
 
+  <emu-clause id="sec-runtime-semantics-parsetemporaldurationnode" type="sdo">
+    <h1>
+      Runtime Semantics: ParseTemporalDurationNode (
+        _state_: a Duration Parse State Record,
+      ): either a normal completion containing ~unused~ or a throw completion
+    </h1>
+    <dl class="header">
+      <dt>description</dt>
+      <dd>It interprets the various Parse Nodes of a parsed ISO 8601 duration string into values suitable for creating a `Temporal.Duration` object.</dd>
+    </dl>
+
+    <emu-grammar>
+      TemporalDurationString :::
+        ASCIISign? DurationDesignator DurationDate
+    </emu-grammar>
+    <emu-alg>
+      1. If |ASCIISign| is present, and the source text matched by |ASCIISign| is the code point U+002D (HYPHEN-MINUS), set _state_.[[Sign]] to -1.
+      1. Return ? ParseTemporalDurationNode of |DurationDate| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      TemporalDurationString :::
+        ASCIISign? DurationDesignator DurationTime
+    </emu-grammar>
+    <emu-alg>
+      1. If |ASCIISign| is present, and the source text matched by |ASCIISign| is the code point U+002D (HYPHEN-MINUS), set _state_.[[Sign]] to -1.
+      1. Return ? ParseTemporalDurationNode of |DurationTime| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationDate :::
+        DurationYearsPart DurationTime?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ? ParseTemporalDurationNode of |DurationYearsPart| with argument _state_.
+      1. If |DurationTime| is present, return ? ParseTemporalDurationNode of |DurationTime| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationDate :::
+        DurationMonthsPart DurationTime?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ? ParseTemporalDurationNode of |DurationMonthsPart| with argument _state_.
+      1. If |DurationTime| is present, return ? ParseTemporalDurationNode of |DurationTime| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationDate :::
+        DurationWeeksPart DurationTime?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ? ParseTemporalDurationNode of |DurationWeeksPart| with argument _state_.
+      1. If |DurationTime| is present, return ? ParseTemporalDurationNode of |DurationTime| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationDate :::
+        DurationDaysPart DurationTime?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ? ParseTemporalDurationNode of |DurationDaysPart| with argument _state_.
+      1. If |DurationTime| is present, return ? ParseTemporalDurationNode of |DurationTime| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationYearsPart :::
+        DecimalDigits YearsDesignator DurationMonthsPart
+    </emu-grammar>
+    <emu-alg>
+      1. Let _years_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Years]] to ? SnapToInteger(CodePointsToString(_years_), ~truncate~).
+      1. Return ? ParseTemporalDurationNode of |DurationMonthsPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationYearsPart :::
+        DecimalDigits YearsDesignator DurationWeeksPart
+    </emu-grammar>
+    <emu-alg>
+      1. Let _years_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Years]] to ? SnapToInteger(CodePointsToString(_years_), ~truncate~).
+      1. Return ? ParseTemporalDurationNode of |DurationWeeksPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationYearsPart :::
+        DecimalDigits YearsDesignator DurationDaysPart?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _years_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Years]] to ? SnapToInteger(CodePointsToString(_years_), ~truncate~).
+      1. If |DurationDaysPart| is present, return ? ParseTemporalDurationNode of |DurationDaysPart| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationMonthsPart :::
+        DecimalDigits MonthsDesignator DurationWeeksPart
+    </emu-grammar>
+    <emu-alg>
+      1. Let _months_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Months]] to ? SnapToInteger(CodePointsToString(_months_), ~truncate~).
+      1. Return ? ParseTemporalDurationNode of |DurationWeeksPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationMonthsPart :::
+        DecimalDigits MonthsDesignator DurationDaysPart?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _months_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Months]] to ? SnapToInteger(CodePointsToString(_months_), ~truncate~).
+      1. If |DurationDaysPart| is present, return ? ParseTemporalDurationNode of |DurationDaysPart| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationWeeksPart :::
+        DecimalDigits WeeksDesignator DurationDaysPart?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _weeks_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Weeks]] to ? SnapToInteger(CodePointsToString(_weeks_), ~truncate~).
+      1. If |DurationDaysPart| is present, return ? ParseTemporalDurationNode of |DurationDaysPart| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationDaysPart :::
+        DecimalDigits DaysDesignator
+    </emu-grammar>
+    <emu-alg>
+      1. Let _days_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Days]] to ? SnapToInteger(CodePointsToString(_days_), ~truncate~).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationTime :::
+        TimeDesignator DurationHoursPart
+    </emu-grammar>
+    <emu-alg>
+      1. Return ? ParseTemporalDurationNode of |DurationHoursPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationTime :::
+        TimeDesignator DurationMinutesPart
+    </emu-grammar>
+    <emu-alg>
+      1. Return ? ParseTemporalDurationNode of |DurationMinutesPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationTime :::
+        TimeDesignator DurationSecondsPart
+    </emu-grammar>
+    <emu-alg>
+      1. Return ? ParseTemporalDurationNode of |DurationSecondsPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationHoursPart :::
+        DecimalDigits TemporalDecimalFraction HoursDesignator
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hours_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Hours]] to ? SnapToInteger(CodePointsToString(_hours_), ~truncate~).
+      1. Let _fHours_ be the source text matched by |TemporalDecimalFraction|.
+      1. Let _fHoursDigits_ be the substring of CodePointsToString(_fHours_) from 1.
+      1. Let _fHoursScale_ be the length of _fHoursDigits_.
+      1. Let _minutesMV_ be ? SnapToInteger(_fHoursDigits_, ~truncate~) / 10<sup>_fHoursScale_</sup> × 60.
+      1. Set _state_.[[Minutes]] to floor(_minutesMV_).
+      1. Let _secondsMV_ be remainder(_minutesMV_, 1) × 60.
+      1. Set _state_.[[Seconds]] to floor(_secondsMV_).
+      1. Let _millisecondsMV_ be remainder(_secondsMV_, 1) × 1000.
+      1. Set _state_.[[Milliseconds]] to floor(_millisecondsMV_).
+      1. Let _microsecondsMV_ be remainder(_millisecondsMV_, 1) × 1000.
+      1. Set _state_.[[Microseconds]] to floor(_microsecondsMV_).
+      1. Set _state_.[[Nanoseconds]] to floor(remainder(_microsecondsMV_, 1) × 1000).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationHoursPart :::
+        DecimalDigits HoursDesignator DurationMinutesPart
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hours_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Hours]] to ? SnapToInteger(CodePointsToString(_hours_), ~truncate~).
+      1. Return ? ParseTemporalDurationNode of |DurationMinutesPart| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationHoursPart :::
+        DecimalDigits HoursDesignator DurationSecondsPart?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hours_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Hours]] to ? SnapToInteger(CodePointsToString(_hours_), ~truncate~).
+      1. If |DurationSecondsPart| is present, return ? ParseTemporalDurationNode of |DurationSecondsPart| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationMinutesPart :::
+        DecimalDigits TemporalDecimalFraction MinutesDesignator
+    </emu-grammar>
+    <emu-alg>
+      1. Let _minutes_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Minutes]] to ? SnapToInteger(CodePointsToString(_minutes_), ~truncate~).
+      1. Let _fMinutes_ be the source text matched by |TemporalDecimalFraction|.
+      1. Let _fMinutesDigits_ be the substring of CodePointsToString(_fMinutes_) from 1.
+      1. Let _fMinutesScale_ be the length of _fMinutesDigits_.
+      1. Let _secondsMV_ be ? SnapToInteger(_fMinutesDigits_, ~truncate~) / 10<sup>_fMinutesScale_</sup> × 60.
+      1. Set _state_.[[Seconds]] to floor(_secondsMV_).
+      1. Let _millisecondsMV_ be remainder(_secondsMV_, 1) × 1000.
+      1. Set _state_.[[Milliseconds]] to floor(_millisecondsMV_).
+      1. Let _microsecondsMV_ be remainder(_millisecondsMV_, 1) × 1000.
+      1. Set _state_.[[Microseconds]] to floor(_microsecondsMV_).
+      1. Set _state_.[[Nanoseconds]] to floor(remainder(_microsecondsMV_, 1) × 1000).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationMinutesPart :::
+        DecimalDigits MinutesDesignator DurationSecondsPart?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _minutes_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Minutes]] to ? SnapToInteger(CodePointsToString(_minutes_), ~truncate~).
+      1. If |DurationSecondsPart| is present, return ? ParseTemporalDurationNode of |DurationSecondsPart| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DurationSecondsPart :::
+        DecimalDigits TemporalDecimalFraction? SecondsDesignator
+    </emu-grammar>
+    <emu-alg>
+      1. Let _seconds_ be the source text matched by |DecimalDigits|.
+      1. Set _state_.[[Seconds]] to ? SnapToInteger(CodePointsToString(_seconds_), ~truncate~).
+      1. If |TemporalDecimalFraction| is present, then
+        1. Let _fSeconds_ be the source text matched by |TemporalDecimalFraction|.
+        1. Let _fSecondsDigits_ be the substring of CodePointsToString(_fSeconds_) from 1.
+        1. Let _fSecondsScale_ be the length of _fSecondsDigits_.
+        1. Let _millisecondsMV_ be ? SnapToInteger(_fSecondsDigits_, ~truncate~) / 10<sup>_fSecondsScale_</sup> × 1000.
+        1. Set _state_.[[Milliseconds]] to floor(_millisecondsMV_).
+        1. Let _microsecondsMV_ be remainder(_millisecondsMV_, 1) × 1000.
+        1. Set _state_.[[Microseconds]] to floor(_microsecondsMV_).
+        1. Set _state_.[[Nanoseconds]] to floor(remainder(_microsecondsMV_, 1) × 1000).
+      1. Return ~unused~.
+    </emu-alg>
+  </emu-clause>
+
   <emu-clause id="sec-parsetemporaldurationstring" type="abstract operation">
     <h1>
       ParseTemporalDurationString (
@@ -808,92 +1128,19 @@
     <emu-alg>
       1. Let _duration_ be ParseText(_isoString_, |TemporalDurationString|).
       1. If _duration_ is not a Parse Node, throw a *RangeError* exception.
-      1. Let _sign_ be the source text matched by the |ASCIISign| Parse Node contained within _duration_, or an empty sequence of code points if not present.
-      1. If _duration_ contains a |DurationYearsPart| Parse Node, then
-        1. Let _yearsNode_ be that |DurationYearsPart| Parse Node contained within _duration_.
-        1. Let _years_ be the source text matched by the |DecimalDigits| Parse Node contained within _yearsNode_.
-      1. Else,
-        1. Let _years_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationMonthsPart| Parse Node, then
-        1. Let _monthsNode_ be the |DurationMonthsPart| Parse Node contained within _duration_.
-        1. Let _months_ be the source text matched by the |DecimalDigits| Parse Node contained within _monthsNode_.
-      1. Else,
-        1. Let _months_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationWeeksPart| Parse Node, then
-        1. Let _weeksNode_ be the |DurationWeeksPart| Parse Node contained within _duration_.
-        1. Let _weeks_ be the source text matched by the |DecimalDigits| Parse Node contained within _weeksNode_.
-      1. Else,
-        1. Let _weeks_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationDaysPart| Parse Node, then
-        1. Let _daysNode_ be the |DurationDaysPart| Parse Node contained within _duration_.
-        1. Let _days_ be the source text matched by the |DecimalDigits| Parse Node contained within _daysNode_.
-      1. Else,
-        1. Let _days_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationHoursPart| Parse Node, then
-        1. Let _hoursNode_ be the |DurationHoursPart| Parse Node contained within _duration_.
-        1. Let _hours_ be the source text matched by the |DecimalDigits| Parse Node contained within _hoursNode_.
-        1. Let _fHours_ be the source text matched by the |TemporalDecimalFraction| Parse Node contained within _hoursNode_, or an empty sequence of code points if not present.
-      1. Else,
-        1. Let _hours_ be an empty sequence of code points.
-        1. Let _fHours_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationMinutesPart| Parse Node, then
-        1. Let _minutesNode_ be the |DurationMinutesPart| Parse Node contained within _duration_.
-        1. Let _minutes_ be the source text matched by the |DecimalDigits| Parse Node contained within _minutesNode_.
-        1. Let _fMinutes_ be the source text matched by the |TemporalDecimalFraction| Parse Node contained within _minutesNode_, or an empty sequence of code points if not present.
-      1. Else,
-        1. Let _minutes_ be an empty sequence of code points.
-        1. Let _fMinutes_ be an empty sequence of code points.
-      1. If _duration_ contains a |DurationSecondsPart| Parse Node, then
-        1. Let _secondsNode_ be the |DurationSecondsPart| Parse Node contained within _duration_.
-        1. Let _seconds_ be the source text matched by the |DecimalDigits| Parse Node contained within _secondsNode_.
-        1. Let _fSeconds_ be the source text matched by the |TemporalDecimalFraction| Parse Node contained within _secondsNode_, or an empty sequence of code points if not present.
-      1. Else,
-        1. Let _seconds_ be an empty sequence of code points.
-        1. Let _fSeconds_ be an empty sequence of code points.
-      1. Let _yearsMV_ be ? SnapToInteger(CodePointsToString(_years_), ~truncate~).
-      1. Let _monthsMV_ be ? SnapToInteger(CodePointsToString(_months_), ~truncate~).
-      1. Let _weeksMV_ be ? SnapToInteger(CodePointsToString(_weeks_), ~truncate~).
-      1. Let _daysMV_ be ? SnapToInteger(CodePointsToString(_days_), ~truncate~).
-      1. Let _hoursMV_ be ? SnapToInteger(CodePointsToString(_hours_), ~truncate~).
-      1. If _fHours_ is not empty, then
-        1. Assert: _minutes_, _fMinutes_, _seconds_, and _fSeconds_ are empty.
-        1. Let _fHoursDigits_ be the substring of CodePointsToString(_fHours_) from 1.
-        1. Let _fHoursScale_ be the length of _fHoursDigits_.
-        1. Let _minutesMV_ be ? SnapToInteger(_fHoursDigits_, ~truncate~) / 10<sup>_fHoursScale_</sup> × 60.
-      1. Else,
-        1. Let _minutesMV_ be ? SnapToInteger(CodePointsToString(_minutes_), ~truncate~).
-      1. If _fMinutes_ is not empty, then
-        1. Assert: _seconds_ and _fSeconds_ are empty.
-        1. Let _fMinutesDigits_ be the substring of CodePointsToString(_fMinutes_) from 1.
-        1. Let _fMinutesScale_ be the length of _fMinutesDigits_.
-        1. Let _secondsMV_ be ? SnapToInteger(_fMinutesDigits_, ~truncate~) / 10<sup>_fMinutesScale_</sup> × 60.
-      1. Else if _seconds_ is not empty, then
-        1. Let _secondsMV_ be ? SnapToInteger(CodePointsToString(_seconds_), ~truncate~).
-      1. Else,
-        1. Let _secondsMV_ be remainder(_minutesMV_, 1) × 60.
-      1. If _fSeconds_ is not empty, then
-        1. Let _fSecondsDigits_ be the substring of CodePointsToString(_fSeconds_) from 1.
-        1. Let _fSecondsScale_ be the length of _fSecondsDigits_.
-        1. Let _millisecondsMV_ be ? SnapToInteger(_fSecondsDigits_, ~truncate~) / 10<sup>_fSecondsScale_</sup> × 1000.
-      1. Else,
-        1. Let _millisecondsMV_ be remainder(_secondsMV_, 1) × 1000.
-      1. Let _microsecondsMV_ be remainder(_millisecondsMV_, 1) × 1000.
-      1. Let _nanosecondsMV_ be remainder(_microsecondsMV_, 1) × 1000.
-      1. If _sign_ contains the code point U+002D (HYPHEN-MINUS), then
-        1. Let _factor_ be -1.
-      1. Else,
-        1. Let _factor_ be 1.
-      1. Set _yearsMV_ to _yearsMV_ × _factor_.
-      1. Set _monthsMV_ to _monthsMV_ × _factor_.
-      1. Set _weeksMV_ to _weeksMV_ × _factor_.
-      1. Set _daysMV_ to _daysMV_ × _factor_.
-      1. Set _hoursMV_ to _hoursMV_ × _factor_.
-      1. Set _minutesMV_ to floor(_minutesMV_) × _factor_.
-      1. Set _secondsMV_ to floor(_secondsMV_) × _factor_.
-      1. Set _millisecondsMV_ to floor(_millisecondsMV_) × _factor_.
-      1. Set _microsecondsMV_ to floor(_microsecondsMV_) × _factor_.
-      1. Set _nanosecondsMV_ to floor(_nanosecondsMV_) × _factor_.
-      1. Return ? CreateTemporalDuration(_yearsMV_, _monthsMV_, _weeksMV_, _daysMV_, _hoursMV_, _minutesMV_, _secondsMV_, _millisecondsMV_, _microsecondsMV_, _nanosecondsMV_).
+      1. Let _result_ be Duration Parse State Record { [[Sign]]: 1, [[Years]]: 0, [[Months]]: 0, [[Weeks]]: 0, [[Days]]: 0, [[Hours]]: 0, [[Minutes]]: 0, [[Seconds]]: 0, [[Milliseconds]]: 0, [[Microseconds]]: 0, [[Nanoseconds]]: 0 }.
+      1. Perform ? ParseTemporalDurationNode of _duration_ with argument _result_.
+      1. Let _years_ be _result_.[[Years]] × _result_.[[Sign]].
+      1. Let _months_ be _result_.[[Months]] × _result_.[[Sign]].
+      1. Let _weeks_ be _result_.[[Weeks]] × _result_.[[Sign]].
+      1. Let _days_ be _result_.[[Days]] × _result_.[[Sign]].
+      1. Let _hours_ be _result_.[[Hours]] × _result_.[[Sign]].
+      1. Let _minutes_ be _result_.[[Minutes]] × _result_.[[Sign]].
+      1. Let _seconds_ be _result_.[[Seconds]] × _result_.[[Sign]].
+      1. Let _milliseconds_ be _result_.[[Milliseconds]] × _result_.[[Sign]].
+      1. Let _microseconds_ be _result_.[[Microseconds]] × _result_.[[Sign]].
+      1. Let _nanoseconds_ be _result_.[[Nanoseconds]] × _result_.[[Sign]].
+      1. Return ? CreateTemporalDuration(_years_, _months_, _weeks_, _days_, _hours_, _minutes_, _seconds_, _milliseconds_, _microseconds_, _nanoseconds_).
     </emu-alg>
   </emu-clause>
 
