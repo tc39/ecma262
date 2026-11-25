@@ -1193,19 +1193,78 @@
       </emu-table>
     </emu-clause>
 
+    <emu-clause id="sec-duration-nudge-window-record">
+      <h1>Duration Nudge Window Records</h1>
+      <p>A <dfn variants="Duration Nudge Window Records">Duration Nudge Window Record</dfn> is a Record used to represent the upper and lower bounds of a duration added to a relative starting point, as returned by ComputeNudgeWindow.</p>
+      <p>Duration Nudge Window Records have the fields listed in <emu-xref href="#table-duration-nudge-window-record-fields"></emu-xref>.</p>
+      <emu-table id="table-duration-nudge-window-record-fields" caption="Duration Nudge Window Record Fields">
+        <table>
+          <tr>
+            <th>Field Name</th>
+            <th>Value</th>
+            <th>Meaning</th>
+          </tr>
+          <tr>
+            <td>[[InnerBound]]</td>
+            <td>an integer</td>
+            <td>
+              The bound for the quantity being rounded that is closest to 0.
+            </td>
+          </tr>
+          <tr>
+            <td>[[OuterBound]]</td>
+            <td>an integer</td>
+            <td>
+              The bound for the quantity being rounded that is farthest from 0.
+            </td>
+          </tr>
+          <tr>
+            <td>[[StartEpochNanoseconds]]</td>
+            <td>either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds</td>
+            <td>
+              Nominally, the local-offset epoch nanoseconds count corresponding to the start duration added to the relative starting point.
+              Because of `Temporal.PlainDate` limits, it may additionally be MinPlainDateLocalEpochNanoseconds which is not a local-offset epoch nanoseconds count.
+            </td>
+          </tr>
+          <tr>
+            <td>[[EndEpochNanoseconds]]</td>
+            <td>either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds</td>
+            <td>
+              Nominally, the local-offset epoch nanoseconds count corresponding to the end duration added to the relative starting point.
+              Because of `Temporal.PlainDate` limits, it may additionally be MinPlainDateLocalEpochNanoseconds which is not a local-offset epoch nanoseconds count.
+            </td>
+          </tr>
+          <tr>
+            <td>[[StartDuration]]</td>
+            <td>an Internal Duration Record</td>
+            <td>
+              The bound for the duration being rounded that is closest to 0.
+            </td>
+          </tr>
+          <tr>
+            <td>[[EndDuration]]</td>
+            <td>an Internal Duration Record</td>
+            <td>
+              The bound for the duration being rounded that is farthest from 0.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+    </emu-clause>
+
     <emu-clause id="sec-computenudgewindow" type="abstract operation">
       <h1>
         ComputeNudgeWindow (
           _sign_: -1 or 1,
           _duration_: an Internal Duration Record,
-          _originEpochNanoseconds_: an epoch nanoseconds count,
+          _originEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
           _isoDateTime_: an ISO Date-Time Record,
           _timeZone_: either an available time zone identifier or ~no-time-zone~,
           _calendar_: a known calendar type,
           _increment_: a positive integer,
           _unit_: a date unit,
           _additionalShift_: a Boolean,
-        ): either a normal completion containing a Record with fields [[InnerBound]] (a mathematical value), [[OuterBound]] (a mathematical value), [[StartEpochNanoseconds]] (an epoch nanoseconds count), [[EndEpochNanoseconds]] (an epoch nanoseconds count), [[StartDuration]] (an Internal Duration Record), and [[EndDuration]] (an Internal Duration Record), or a throw completion
+        ): either a normal completion containing a Duration Nudge Window Record or a throw completion
       </h1>
       <dl class="header">
         <dt>description</dt>
@@ -1268,7 +1327,7 @@
           1. Let _endEpochNanoseconds_ be ? GetEpochNanosecondsFor(_timeZone_, _endDateTime_, *"compatible"*).
         1. Let _startDuration_ be CombineDateAndTimeDuration(_startDateDuration_, 0).
         1. Let _endDuration_ be CombineDateAndTimeDuration(_endDateDuration_, 0).
-        1. Return the Record { [[InnerBound]]: _innerBound_, [[OuterBound]]: _outerBound_, [[StartEpochNanoseconds]]: _startEpochNanoseconds_, [[EndEpochNanoseconds]]: _endEpochNanoseconds_, [[StartDuration]]: _startDuration_, [[EndDuration]]: _endDuration_ }.
+        1. Return the Duration Nudge Window Record { [[InnerBound]]: _innerBound_, [[OuterBound]]: _outerBound_, [[StartEpochNanoseconds]]: _startEpochNanoseconds_, [[EndEpochNanoseconds]]: _endEpochNanoseconds_, [[StartDuration]]: _startDuration_, [[EndDuration]]: _endDuration_ }.
       </emu-alg>
     </emu-clause>
 
@@ -1277,8 +1336,8 @@
         NudgeToCalendarUnit (
           _sign_: -1 or 1,
           _duration_: an Internal Duration Record,
-          _originEpochNanoseconds_: an epoch nanoseconds count,
-          _destEpochNanoseconds_: an epoch nanoseconds count,
+          _originEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
+          _destEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
           _isoDateTime_: an ISO Date-Time Record,
           _timeZone_: either an available time zone identifier or ~no-time-zone~,
           _calendar_: a known calendar type,
@@ -1367,7 +1426,10 @@
         1. Let _endEpochNanoseconds_ be ? GetEpochNanosecondsFor(_timeZone_, _endDateTime_, *"compatible"*).
         1. Let _daySpan_ be TimeDurationFromEpochNanosecondsDifference(_startEpochNanoseconds_, _endEpochNanoseconds_).
         1. Assert: TimeDurationSign(_daySpan_) = _sign_.
+        1. Assert: If _sign_ = 1, then 0 ≤ _duration_.[[Time]] ≤ _daySpan_.
+        1. Assert: If _sign_ = -1, then _daySpan_ ≤ _duration_.[[Time]] ≤ 0.
         1. Let _unitLength_ be TemporalUnitLength(_unit_).
+        1. Assert: _increment_ × _unitLength_ < NanosecondsPerDay.
         1. Let _roundedTimeDuration_ be ? RoundTimeDurationToIncrement(_duration_.[[Time]], _increment_ × _unitLength_, _roundingMode_).
         1. Let _beyondDaySpan_ be ! AddTimeDuration(_roundedTimeDuration_, -_daySpan_).
         1. If TimeDurationSign(_beyondDaySpan_) ≠ -_sign_, then
@@ -1379,7 +1441,8 @@
           1. Let _didRoundBeyondDay_ be *false*.
           1. Let _dayDelta_ be 0.
           1. Let _nudgedEpochNanoseconds_ be _startEpochNanoseconds_ + _roundedTimeDuration_.
-        1. NOTE: IsWithinEpochNanosecondsInterval(_nudgedEpochNanoseconds_) may be *false* if _timeZone_ has a transition within 24 hours of MaxEpochNanoseconds. At the time of writing, there is no such time zone.
+        1. Assert: _nudgedEpochNanoseconds_ is a local-offset epoch nanoseconds count.
+        1. NOTE: Normally, _nudgedEpochNanoseconds_ is additionally within the range of an epoch nanoseconds count. This may not hold if _timeZone_ has a transition in the local day adjacent to MinEpochNanoseconds or MaxEpochNanoseconds. At the time of writing, there is no such time zone.
         1. Let _dateDuration_ be ! AdjustDateDurationRecord(_duration_.[[Date]], _duration_.[[Date]].[[Days]] + _dayDelta_).
         1. Let _resultDuration_ be CombineDateAndTimeDuration(_dateDuration_, _roundedTimeDuration_).
         1. Return the Duration Nudge Result Record { [[Duration]]: _resultDuration_, [[NudgedEpochNanoseconds]]: _nudgedEpochNanoseconds_, [[DidExpandCalendarUnit]]: _didRoundBeyondDay_ }.
@@ -1390,7 +1453,7 @@
       <h1>
         NudgeToDayOrTime (
           _duration_: an Internal Duration Record,
-          _destEpochNanoseconds_: an epoch nanoseconds count,
+          _destEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
           _largestUnit_: a Temporal unit,
           _increment_: a positive integer,
           _smallestUnit_: either a time unit or *"day"*,
@@ -1413,7 +1476,7 @@
         1. If _dayDelta_ &lt; 0, let _dayDeltaSign_ be -1; else if _dayDelta_ > 0, let _dayDeltaSign_ be 1; else let _dayDeltaSign_ be 0.
         1. If _dayDeltaSign_ = TimeDurationSign(_timeDuration_), let _didExpandDays_ be *true*; else let _didExpandDays_ be *false*.
         1. Let _nudgedEpochNanoseconds_ be _destEpochNanoseconds_ + _diffTime_.
-        1. NOTE: IsWithinEpochNanosecondsInterval(_nudgedEpochNanoseconds_) may be *false*; abs(_nudgedEpochNanoseconds_) may be as large as 11 × MaxEpochNanoseconds here.
+        1. NOTE: _nudgedEpochNanoseconds_ may not be an epoch nanoseconds count; abs(_nudgedEpochNanoseconds_) may be as large as 11 × MaxEpochNanoseconds here.
         1. Let _days_ be 0.
         1. Let _remainder_ be _roundedTime_.
         1. If _largestUnit_ is a date unit, then
@@ -1480,8 +1543,8 @@
       <h1>
         RoundRelativeDuration (
           _duration_: an Internal Duration Record,
-          _originEpochNanoseconds_: an epoch nanoseconds count,
-          _destEpochNanoseconds_: an epoch nanoseconds count,
+          _originEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
+          _destEpochNanoseconds_: either a local-offset epoch nanoseconds count or MinPlainDateLocalEpochNanoseconds,
           _isoDateTime_: an ISO Date-Time Record,
           _timeZone_: either an available time zone identifier or ~no-time-zone~,
           _calendar_: a known calendar type,
@@ -1521,8 +1584,8 @@
       <h1>
         TotalRelativeDuration (
           _duration_: an Internal Duration Record,
-          _originEpochNanoseconds_: an epoch nanoseconds count,
-          _destEpochNanoseconds_: an epoch nanoseconds count,
+          _originEpochNanoseconds_: a local-offset epoch nanoseconds count,
+          _destEpochNanoseconds_: a local-offset epoch nanoseconds count,
           _isoDateTime_: an ISO Date-Time Record,
           _timeZone_: either an available time zone identifier or ~no-time-zone~,
           _calendar_: a known calendar type,
