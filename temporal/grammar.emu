@@ -422,42 +422,6 @@
     </emu-clause>
   </emu-clause>
 
-  <emu-clause id="sec-rfc9557-time-zone-parse-records">
-    <h1>RFC 9557 Time Zone Parse Records</h1>
-    <p>A <dfn variants="RFC 9557 Time Zone Parse Records">RFC 9557 Time Zone Parse Record</dfn> is a Record used to represent the result of parsing the representation of the time zone in an ISO 8601 / RFC 9557 string.</p>
-    <p>RFC 9557 Time Zone Parse Records have the fields listed in <emu-xref href="#table-rfc9557-time-zone-parse-record-fields"></emu-xref>.</p>
-    <emu-table id="table-rfc9557-time-zone-parse-record-fields" caption="RFC 9557 Time Zone Parse Record Fields">
-      <table>
-        <tr>
-          <th>Field Name</th>
-          <th>Value</th>
-          <th>Meaning</th>
-        </tr>
-        <tr>
-          <td>[[Z]]</td>
-          <td>a Boolean</td>
-          <td>
-            Whether the string contained the `Z` UTC designator.
-          </td>
-        </tr>
-        <tr>
-          <td>[[OffsetString]]</td>
-          <td>a String or ~empty~</td>
-          <td>
-            The UTC offset from the string, or ~empty~ if none was present.
-          </td>
-        </tr>
-        <tr>
-          <td>[[TimeZoneAnnotation]]</td>
-          <td>a String or ~empty~</td>
-          <td>
-            The time zone annotation from the string, or ~empty~ if none was present.
-          </td>
-        </tr>
-      </table>
-    </emu-table>
-  </emu-clause>
-
   <emu-clause id="sec-time-zone-identifier-parse-records">
     <h1>Time Zone Identifier Parse Records</h1>
     <p>A <dfn variants="Time Zone Identifier Parse Records">Time Zone Identifier Parse Record</dfn> is a Record used to represent the result of parsing a time zone identifier either as an offset time zone or named time zone.</p>
@@ -532,10 +496,24 @@
           </td>
         </tr>
         <tr>
-          <td>[[TimeZone]]</td>
-          <td>an RFC 9557 Time Zone Parse Record</td>
+          <td>[[Z]]</td>
+          <td>a Boolean</td>
           <td>
-            A representation of how the time zone was expressed in the string.
+            Whether the string contained the `Z` UTC designator.
+          </td>
+        </tr>
+        <tr>
+          <td>[[OffsetString]]</td>
+          <td>a String or ~empty~</td>
+          <td>
+            The UTC offset from the string, or ~empty~ if none was present.
+          </td>
+        </tr>
+        <tr>
+          <td>[[TimeZoneAnnotation]]</td>
+          <td>a String or ~empty~</td>
+          <td>
+            The time zone annotation from the string, or ~empty~ if none was present.
           </td>
         </tr>
         <tr>
@@ -543,6 +521,13 @@
           <td>a calendar type or ~empty~</td>
           <td>
             The calendar type from the string, or ~empty~ if none was present.
+          </td>
+        </tr>
+        <tr>
+          <td>[[CalendarCritical]]</td>
+          <td>a Boolean</td>
+          <td>
+            Whether the calendar type in the string was accompanied by the `!` critical designator.
           </td>
         </tr>
       </table>
@@ -691,6 +676,292 @@
     </emu-alg>
   </emu-clause>
 
+  <emu-clause id="sec-runtime-semantics-parseisodatetimenode" type="sdo">
+    <h1>
+      Runtime Semantics: ParseISODateTimeNode (
+        _state_: an ISO Date-Time Parse Record,
+      ): either a normal completion containing ~unused~ or a throw completion
+    </h1>
+    <dl class="header">
+      <dt>description</dt>
+      <dd>It interprets the various Parse Nodes of a parsed ISO 8601 / RFC 9557 string into distinct fields for each date and time component.</dd>
+    </dl>
+
+    <emu-grammar>
+      TemporalDateTimeString :::
+        AnnotatedDateTime
+
+      TemporalTimeString :::
+        AnnotatedDateTime
+
+      TemporalMonthDayString :::
+        AnnotatedDateTime
+
+      TemporalYearMonthString :::
+        AnnotatedDateTime
+    </emu-grammar>
+    <emu-alg>
+      1. Return ? ParseISODateTimeNode of |AnnotatedDateTime| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      TemporalInstantString :::
+        Date DateTimeSeparator Time DateTimeUTCOffset TimeZoneAnnotation? Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |Date| with argument _state_.
+      1. Perform ! ParseISODateTimeNode of |Time| with argument _state_.
+      1. Perform ! ParseISODateTimeNode of |DateTimeUTCOffset| with argument _state_.
+      1. If |TimeZoneAnnotation| is present, perform ! ParseISODateTimeNode of |TimeZoneAnnotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      TemporalTimeString :::
+        AnnotatedTime
+    </emu-grammar>
+    <emu-alg>
+      1. Return ? ParseISODateTimeNode of |AnnotatedTime| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      TemporalMonthDayString :::
+        DateSpecMonthDay TimeZoneAnnotation? Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |DateSpecMonthDay| with argument _state_.
+      1. If |TimeZoneAnnotation| is present, perform ! ParseISODateTimeNode of |TimeZoneAnnotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. If _state_.[[Calendar]] is not ~empty~ and the ASCII-lowercase of _state_.[[Calendar]] is not *"iso8601"*, throw a *RangeError* exception.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      TemporalYearMonthString :::
+        DateSpecYearMonth TimeZoneAnnotation? Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |DateSpecYearMonth| with argument _state_.
+      1. If |TimeZoneAnnotation| is present, perform ! ParseISODateTimeNode of |TimeZoneAnnotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. If _state_.[[Calendar]] is not ~empty~ and the ASCII-lowercase of _state_.[[Calendar]] is not *"iso8601"*, throw a *RangeError* exception.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      AnnotatedDateTime :::
+        DateTime TimeZoneAnnotation? Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |DateTime| with argument _state_.
+      1. If |TimeZoneAnnotation| is present, perform ! ParseISODateTimeNode of |TimeZoneAnnotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DateTime :::
+        Date
+    </emu-grammar>
+    <emu-alg>
+      1. Return ! ParseISODateTimeNode of |Date| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DateTime :::
+        Date DateTimeSeparator TimeMaybeWithOffset
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |Date| with argument _state_.
+      1. Return ! ParseISODateTimeNode of |TimeMaybeWithOffset| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      Date :::
+        DateSpec
+    </emu-grammar>
+    <emu-alg>
+      1. Return ! ParseISODateTimeNode of |DateSpec| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      DateSpec :::
+        DateYear DateSeparator DateMonth DateSeparator DateDay
+    </emu-grammar>
+    <emu-alg>
+      1. Let _yearString_ be CodePointsToString(the source text matched by |DateYear|).
+      1. Set _state_.[[Year]] to ! SnapToInteger(_yearString_, ~reject~).
+      1. Let _monthString_ be CodePointsToString(the source text matched by |DateMonth|).
+      1. Set _state_.[[Month]] to ! SnapToInteger(_monthString_, ~reject~).
+      1. Let _dayString_ be CodePointsToString(the source text matched by |DateDay|).
+      1. Set _state_.[[Day]] to ! SnapToInteger(_dayString_, ~reject~).
+      1. Assert: IsValidISODate(_state_.[[Year]], _state_.[[Month]], _state_.[[Day]]) is *true*.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DateSpecMonthDay :::
+        `--`? DateMonth DateSeparator DateDay
+    </emu-grammar>
+    <emu-alg>
+      1. Let _monthString_ be CodePointsToString(the source text matched by |DateMonth|).
+      1. Set _state_.[[Month]] to ! SnapToInteger(_monthString_, ~reject~).
+      1. Let _dayString_ be CodePointsToString(the source text matched by |DateDay|).
+      1. Set _state_.[[Day]] to ! SnapToInteger(_dayString_, ~reject~).
+      1. Assert: IsValidISODate(1972, _state_.[[Month]], _state_.[[Day]]) is *true*.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DateSpecYearMonth :::
+        DateYear DateSeparator DateMonth
+    </emu-grammar>
+    <emu-alg>
+      1. Let _yearString_ be CodePointsToString(the source text matched by |DateYear|).
+      1. Set _state_.[[Year]] to ! SnapToInteger(_yearString_, ~reject~).
+      1. Let _monthString_ be CodePointsToString(the source text matched by |DateMonth|).
+      1. Set _state_.[[Month]] to ! SnapToInteger(_monthString_, ~reject~).
+      1. Assert: IsValidISODate(_state_.[[Year]], _state_.[[Month]], 1) is *true*.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      AnnotatedTime :::
+        TimeDesignator TimeMaybeWithOffset TimeZoneAnnotation? Annotations?
+        TimeMaybeWithOffset TimeZoneAnnotation? Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |TimeMaybeWithOffset| with argument _state_.
+      1. If |TimeZoneAnnotation| is present, perform ! ParseISODateTimeNode of |TimeZoneAnnotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      TimeMaybeWithOffset :::
+        Time DateTimeUTCOffset?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ! ParseISODateTimeNode of |Time| with argument _state_.
+      1. If |DateTimeUTCOffset| is present, perform ! ParseISODateTimeNode of |DateTimeUTCOffset| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      Time :::
+        Hour
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hourString_ be CodePointsToString(the source text matched by |Hour|).
+      1. Let _hour_ be ! SnapToInteger(_hourString_, ~reject~).
+      1. Set _state_.[[Time]] to ! CreateTimeRecord(_hour_, 0, 0, 0, 0, 0).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      Time :::
+        TimeSpec
+    </emu-grammar>
+    <emu-alg>
+      1. Return ! ParseISODateTimeNode of |TimeSpec| with argument _state_.
+    </emu-alg>
+
+    <emu-grammar>
+      TimeSpec :::
+        Hour TimeSeparator Minute
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hourString_ be CodePointsToString(the source text matched by |Hour|).
+      1. Let _hour_ be ! SnapToInteger(_hourString_, ~reject~).
+      1. Let _minuteString_ be CodePointsToString(the source text matched by |Minute|).
+      1. Let _minute_ be ! SnapToInteger(_minuteString_, ~reject~).
+      1. Set _state_.[[Time]] to ! CreateTimeRecord(_hour_, _minute_, 0, 0, 0, 0).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      TimeSpec :::
+        Hour TimeSeparator Minute TimeSeparator TimeSecond TemporalDecimalFraction?
+    </emu-grammar>
+    <emu-alg>
+      1. Let _hourString_ be CodePointsToString(the source text matched by |Hour|).
+      1. Let _hour_ be ! SnapToInteger(_hourString_, ~reject~).
+      1. Let _minuteString_ be CodePointsToString(the source text matched by |Minute|).
+      1. Let _minute_ be ! SnapToInteger(_minuteString_, ~reject~).
+      1. Let _secondString_ be CodePointsToString(the source text matched by |TimeSecond|).
+      1. Let _second_ be ! SnapToInteger(_secondString_, ~reject~).
+      1. If _second_ = 60, set _second_ to 59.
+      1. If |TemporalDecimalFraction| is present, then
+        1. Let _fraction_ be CodePointsToString(the source text matched by |TemporalDecimalFraction|).
+        1. Let _fractionDigits_ be the string-concatenation of _fraction_ and *"00000000"*.
+        1. Let _millisecondString_ be the substring of _fractionDigits_ from 1 to 4.
+        1. Let _millisecond_ be ! SnapToInteger(_millisecondString_, ~reject~).
+        1. Let _microsecondString_ be the substring of _fractionDigits_ from 4 to 7.
+        1. Let _microsecond_ be ! SnapToInteger(_microsecondString_, ~reject~).
+        1. Let _nanosecondString_ be the substring of _fractionDigits_ from 7 to 10.
+        1. Let _nanosecond_ be ! SnapToInteger(_nanosecondString_, ~reject~).
+        1. Set _state_.[[Time]] to ! CreateTimeRecord(_hour_, _minute_, _second_, _millisecond_, _microsecond_, _nanosecond_).
+      1. Else,
+        1. Set _state_.[[Time]] to ! CreateTimeRecord(_hour_, _minute_, _second_, 0, 0, 0).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DateTimeUTCOffset :::
+        UTCDesignator
+    </emu-grammar>
+    <emu-alg>
+      1. Set _state_.[[Z]] to *true*.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      DateTimeUTCOffset :::
+        UTCOffset
+    </emu-grammar>
+    <emu-alg>
+      1. Set _state_.[[OffsetString]] to CodePointsToString(the source text matched by |UTCOffset|).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      TimeZoneAnnotation :::
+        `[` AnnotationCriticalFlag? TimeZoneIdentifier `]`
+    </emu-grammar>
+    <emu-alg>
+      1. Set _state_.[[TimeZoneAnnotation]] to CodePointsToString(the source text matched by |TimeZoneIdentifier|).
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      Annotations :::
+        Annotation Annotations?
+    </emu-grammar>
+    <emu-alg>
+      1. Perform ? ParseISODateTimeNode of |Annotation| with argument _state_.
+      1. If |Annotations| is present, perform ? ParseISODateTimeNode of |Annotations| with argument _state_.
+      1. Return ~unused~.
+    </emu-alg>
+
+    <emu-grammar>
+      Annotation :::
+        `[` AnnotationCriticalFlag? AnnotationKey `=` AnnotationValue `]`
+    </emu-grammar>
+    <emu-alg>
+      1. Let _key_ be CodePointsToString(the source text matched by |AnnotationKey|).
+      1. If _key_ is *"u-ca"*, then
+        1. If _state_.[[Calendar]] is ~empty~, then
+          1. Set _state_.[[Calendar]] to CodePointsToString(the source text matched by |AnnotationValue|).
+          1. If |AnnotationCriticalFlag| is present, set _state_.[[CalendarCritical]] to *true*.
+        1. Else,
+          1. If |AnnotationCriticalFlag| is present, or _state_.[[CalendarCritical]] is *true*, throw a *RangeError* exception.
+      1. Else,
+        1. If |AnnotationCriticalFlag| is present, throw a *RangeError* exception.
+      1. Return ~unused~.
+    </emu-alg>
+  </emu-clause>
+
   <emu-clause id="sec-parseisodatetime" type="abstract operation">
     <h1>
       ParseISODateTime (
@@ -704,8 +975,6 @@
     </dl>
     <emu-alg>
       1. Let _parseResult_ be ~empty~.
-      1. Let _calendar_ be ~empty~.
-      1. Let _yearAbsent_ be *false*.
       1. If _allowedFormats_ is ~all~, then
         1. Let _goalSymbols_ be « |TemporalDateTimeString[+Zoned]|, |TemporalDateTimeString[~Zoned]|, |TemporalInstantString|, |TemporalTimeString|, |TemporalMonthDayString|, |TemporalYearMonthString| ».
       1. Else if _allowedFormats_ is ~any-date-time~, then
@@ -725,89 +994,10 @@
       1. For each goal symbol _goal_ of _goalSymbols_, do
         1. If _parseResult_ is not a Parse Node, then
           1. Set _parseResult_ to ParseText(_isoString_, _goal_).
-          1. If _parseResult_ is a Parse Node, then
-            1. Let _calendarWasCritical_ be *false*.
-            1. For each |Annotation| Parse Node _annotation_ contained within _parseResult_, do
-              1. Let _key_ be the source text matched by the |AnnotationKey| Parse Node contained within _annotation_.
-              1. Let _value_ be the source text matched by the |AnnotationValue| Parse Node contained within _annotation_.
-              1. If CodePointsToString(_key_) is *"u-ca"*, then
-                1. If _calendar_ is ~empty~, then
-                  1. Set _calendar_ to CodePointsToString(_value_).
-                  1. If _annotation_ contains an |AnnotationCriticalFlag| Parse Node, set _calendarWasCritical_ to *true*.
-                1. Else,
-                  1. If _annotation_ contains an |AnnotationCriticalFlag| Parse Node, or _calendarWasCritical_ is *true*, throw a *RangeError* exception.
-              1. Else,
-                1. If _annotation_ contains an |AnnotationCriticalFlag| Parse Node, throw a *RangeError* exception.
-            1. If _parseResult_ does not contain an |AnnotatedDateTime| Parse Node and _goal_ is either |TemporalYearMonthString| or |TemporalMonthDayString|, then
-              1. If _calendar_ is not ~empty~ and the ASCII-lowercase of _calendar_ is not *"iso8601"*, throw a *RangeError* exception.
-              1. If _goal_ is |TemporalMonthDayString|, set _yearAbsent_ to *true*.
       1. If _parseResult_ is not a Parse Node, throw a *RangeError* exception.
-      1. NOTE: Applications of StringToNumber below do not lose precision, since each of the parsed values is guaranteed to be a sufficiently short string of decimal digits.
-      1. Let each of _year_, _month_, and _day_ be the source text matched by the respective |DateYear|, |DateMonth|, and |DateDay| Parse Node contained within _parseResult_, or an empty sequence of code points if not present.
-      1. If a |Time| Parse Node is contained within _parseResult_, then
-        1. Let _parsedTime_ be the |Time| Parse Node contained within _parseResult_.
-        1. Let each of _hour_, _minute_, _second_, and _fSeconds_ be the source text matched by the respective |Hour|, |Minute|, |TimeSecond|, and |TemporalDecimalFraction| Parse Node contained within _parsedTime_, or an empty sequence of code points if not present.
-      1. Else,
-        1. Let each of _hour_, _minute_, _second_, and _fSeconds_ be an empty sequence of code points.
-      1. Let _yearMV_ be ℝ(StringToNumber(CodePointsToString(_year_))).
-      1. If _month_ is empty, then
-        1. Let _monthMV_ be 1.
-      1. Else,
-        1. Let _monthMV_ be ℝ(StringToNumber(CodePointsToString(_month_))).
-      1. If _day_ is empty, then
-        1. Let _dayMV_ be 1.
-      1. Else,
-        1. Let _dayMV_ be ℝ(StringToNumber(CodePointsToString(_day_))).
-      1. If _hour_ is empty, then
-        1. Let _hourMV_ be 0.
-      1. Else,
-        1. Let _hourMV_ be ℝ(StringToNumber(CodePointsToString(_hour_))).
-      1. If _minute_ is empty, then
-        1. Let _minuteMV_ be 0.
-      1. Else,
-        1. Let _minuteMV_ be ℝ(StringToNumber(CodePointsToString(_minute_))).
-      1. If _second_ is empty, then
-        1. Let _secondMV_ be 0.
-      1. Else,
-        1. Let _secondMV_ be ℝ(StringToNumber(CodePointsToString(_second_))).
-        1. If _secondMV_ = 60, then
-          1. Set _secondMV_ to 59.
-      1. If _fSeconds_ is not empty, then
-        1. Let _fSecondsDigits_ be the substring of CodePointsToString(_fSeconds_) from 1.
-        1. Let _fSecondsDigitsExtended_ be the string-concatenation of _fSecondsDigits_ and *"000000000"*.
-        1. Let _millisecond_ be the substring of _fSecondsDigitsExtended_ from 0 to 3.
-        1. Let _microsecond_ be the substring of _fSecondsDigitsExtended_ from 3 to 6.
-        1. Let _nanosecond_ be the substring of _fSecondsDigitsExtended_ from 6 to 9.
-        1. Let _millisecondMV_ be ℝ(StringToNumber(_millisecond_)).
-        1. Let _microsecondMV_ be ℝ(StringToNumber(_microsecond_)).
-        1. Let _nanosecondMV_ be ℝ(StringToNumber(_nanosecond_)).
-      1. Else,
-        1. Let _millisecondMV_ be 0.
-        1. Let _microsecondMV_ be 0.
-        1. Let _nanosecondMV_ be 0.
-      1. Assert: IsValidISODate(_yearMV_, _monthMV_, _dayMV_) is *true*.
-      1. If _hour_ is empty, then
-        1. Let _time_ be ~start-of-day~.
-      1. Else,
-        1. Let _time_ be ! CreateTimeRecord(_hourMV_, _minuteMV_, _secondMV_, _millisecondMV_, _microsecondMV_, _nanosecondMV_).
-      1. Let _timeZoneResult_ be the RFC 9557 Time Zone Parse Record { [[Z]]: *false*, [[OffsetString]]: ~empty~, [[TimeZoneAnnotation]]: ~empty~ }.
-      1. If _parseResult_ contains a |TimeZoneIdentifier| Parse Node, then
-        1. Let _identifier_ be the source text matched by the |TimeZoneIdentifier| Parse Node contained within _parseResult_.
-        1. Set _timeZoneResult_.[[TimeZoneAnnotation]] to CodePointsToString(_identifier_).
-      1. If _parseResult_ contains a |UTCDesignator| Parse Node, then
-        1. Set _timeZoneResult_.[[Z]] to *true*.
-      1. Else if _parseResult_ contains a |UTCOffset[+SubMinutePrecision]| Parse Node, then
-        1. Let _offset_ be the source text matched by the |UTCOffset[+SubMinutePrecision]| Parse Node contained within _parseResult_.
-        1. Set _timeZoneResult_.[[OffsetString]] to CodePointsToString(_offset_).
-      1. If _yearAbsent_ is *true*, let _yearReturn_ be ~empty~; else let _yearReturn_ be _yearMV_.
-      1. Return the ISO Date-Time Parse Record {
-        [[Year]]: _yearReturn_,
-        [[Month]]: _monthMV_,
-        [[Day]]: _dayMV_,
-        [[Time]]: _time_,
-        [[TimeZone]]: _timeZoneResult_,
-        [[Calendar]]: _calendar_
-        }.
+      1. Let _state_ be the ISO Date-Time Parse Record { [[Year]]: ~empty~, [[Month]]: 1, [[Day]]: 1, [[Time]]: ~start-of-day~, [[Z]]: *false*, [[OffsetString]]: ~empty~, [[TimeZoneAnnotation]]: ~empty~, [[Calendar]]: ~empty~, [[CalendarCritical]]: *false* }.
+      1. Perform ? ParseISODateTimeNode of _parseResult_ with argument _state_.
+      1. Return _state_.
     </emu-alg>
   </emu-clause>
 
@@ -1161,10 +1351,9 @@
       1. Let _parseResult_ be ParseText(_timeZoneString_, |TimeZoneIdentifier|).
       1. If _parseResult_ is a Parse Node, return ! ParseTimeZoneIdentifier(_timeZoneString_).
       1. Let _result_ be ? ParseISODateTime(_timeZoneString_, ~all~).
-      1. Let _timeZoneResult_ be _result_.[[TimeZone]].
-      1. If _timeZoneResult_.[[TimeZoneAnnotation]] is not ~empty~, return ! ParseTimeZoneIdentifier(_timeZoneResult_.[[TimeZoneAnnotation]]).
-      1. If _timeZoneResult_.[[Z]] is *true*, return ! ParseTimeZoneIdentifier(*"UTC"*).
-      1. If _timeZoneResult_.[[OffsetString]] is not ~empty~, return ? ParseTimeZoneIdentifier(_timeZoneResult_.[[OffsetString]]).
+      1. If _result_.[[TimeZoneAnnotation]] is not ~empty~, return ! ParseTimeZoneIdentifier(_result_.[[TimeZoneAnnotation]]).
+      1. If _result_.[[Z]] is *true*, return ! ParseTimeZoneIdentifier(*"UTC"*).
+      1. If _result_.[[OffsetString]] is not ~empty~, return ? ParseTimeZoneIdentifier(_result_.[[OffsetString]]).
       1. Throw a *RangeError* exception.
     </emu-alg>
   </emu-clause>
