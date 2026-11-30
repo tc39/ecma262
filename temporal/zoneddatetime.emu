@@ -945,6 +945,10 @@
           1. Let _fields_ be ? PrepareCalendarFields(_calendar_, _item_, ~date-fields~, ~time-fields-with-time-zone-and-offset~, ~time-zone~).
           1. Let _timeZone_ be _fields_.[[TimeZone]].
           1. Let _offsetString_ be _fields_.[[OffsetString]].
+          1. If _offsetString_ is ~empty~, then
+            1. Let _offsetNanoseconds_ be ~empty~.
+          1. Else,
+            1. Let _offsetNanoseconds_ be ! ParseDateTimeUTCOffset(_offsetString_).
           1. Let _resolvedOptions_ be ? GetOptionsObject(_options_).
           1. Let _disambiguation_ be ? GetTemporalDisambiguationOption(_resolvedOptions_).
           1. Let _offsetOption_ be ? GetTemporalOffsetOption(_resolvedOptions_, *"reject"*).
@@ -958,17 +962,14 @@
           1. Let _annotation_ be _result_.[[TimeZoneAnnotation]].
           1. Assert: _annotation_ is not ~empty~.
           1. Let _timeZone_ be ? ToTemporalTimeZoneIdentifier(_annotation_).
-          1. Let _offsetString_ be _result_.[[OffsetString]].
+          1. Let _offsetNanoseconds_ be _result_.[[OffsetNanoseconds]].
           1. If _result_.[[Z]] is *true*, then
             1. Set _hasUTCDesignator_ to *true*.
           1. Let _calendar_ be _result_.[[Calendar]].
           1. If _calendar_ is ~empty~, set _calendar_ to *"iso8601"*.
           1. Set _calendar_ to ? CanonicalizeCalendar(_calendar_).
           1. Set _matchBehaviour_ to ~match-minutes~.
-          1. If _offsetString_ is not ~empty~, then
-            1. Let _offsetParseResult_ be ParseText(_offsetString_, |UTCOffset[+SubMinutePrecision]|).
-            1. Assert: _offsetParseResult_ is a Parse Node.
-            1. If _offsetParseResult_ contains a |Second| Parse Node, set _matchBehaviour_ to ~match-exactly~.
+          1. If _result_.[[SubMinuteUTCOffset]] is *true*, set _matchBehaviour_ to ~match-exactly~.
           1. Let _resolvedOptions_ be ? GetOptionsObject(_options_).
           1. Let _disambiguation_ be ? GetTemporalDisambiguationOption(_resolvedOptions_).
           1. Let _offsetOption_ be ? GetTemporalOffsetOption(_resolvedOptions_, *"reject"*).
@@ -977,13 +978,12 @@
           1. Let _time_ be _result_.[[Time]].
         1. If _hasUTCDesignator_ is *true*, then
           1. Let _offsetBehaviour_ be ~exact~.
-        1. Else if _offsetString_ is not a String, then
+          1. Set _offsetNanoseconds_ to 0.
+        1. Else if _offsetNanoseconds_ is ~empty~, then
           1. Let _offsetBehaviour_ be ~wall~.
+          1. Set _offsetNanoseconds_ to 0.
         1. Else,
           1. Let _offsetBehaviour_ be ~option~.
-        1. Let _offsetNanoseconds_ be 0.
-        1. If _offsetBehaviour_ is ~option~, then
-          1. Set _offsetNanoseconds_ to ! ParseDateTimeUTCOffset(_offsetString_).
         1. Let _epochNanoseconds_ be ? InterpretISODateTimeOffset(_isoDate_, _time_, _offsetBehaviour_, _offsetNanoseconds_, _timeZone_, _disambiguation_, _offsetOption_, _matchBehaviour_).
         1. Return ! CreateTemporalZonedDateTime(_epochNanoseconds_, _timeZone_, _calendar_).
       </emu-alg>
