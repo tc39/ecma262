@@ -7459,7 +7459,7 @@
       <emu-alg>
         1. Return the BoundNames of |BindingRestElement|.
       </emu-alg>
-      <emu-grammar>ArrayBindingPattern : `[` BindingElementList `,` Elision? `]`</emu-grammar>
+      <emu-grammar>ArrayBindingPattern : `[` BindingElementList `,` Elision `]`</emu-grammar>
       <emu-alg>
         1. Return the BoundNames of |BindingElementList|.
       </emu-alg>
@@ -9882,13 +9882,11 @@
       <emu-note>
         <p>When *undefined* is passed for _envRecord_ it indicates that a PutValue operation should be used to assign the initialization value. This is the case for formal parameter lists of non-strict functions. In that case the formal parameter bindings are preinitialized in order to deal with the possibility of multiple parameters with the same name.</p>
       </emu-note>
-      <emu-grammar>ArrayBindingPattern : `[` `]`</emu-grammar>
+      <emu-grammar>ArrayBindingPattern : `[` Elision? `]`</emu-grammar>
       <emu-alg>
+        1. If |Elision| is present, then
+          1. Perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_.
         1. Return ~unused~.
-      </emu-alg>
-      <emu-grammar>ArrayBindingPattern : `[` Elision `]`</emu-grammar>
-      <emu-alg>
-        1. Return ? IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_.
       </emu-alg>
       <emu-grammar>ArrayBindingPattern : `[` Elision? BindingRestElement `]`</emu-grammar>
       <emu-alg>
@@ -9990,7 +9988,12 @@
         1. Perform ? IteratorBindingInitialization of |FormalParameterList| with arguments _iteratorRecord_ and _envRecord_.
         1. Return ? IteratorBindingInitialization of |FormalParameter| with arguments _iteratorRecord_ and _envRecord_.
       </emu-alg>
-      <emu-grammar>ArrowParameters : BindingIdentifier</emu-grammar>
+      <emu-grammar>
+        BindingIdentifier :
+          Identifier
+          `yield`
+          `await`
+      </emu-grammar>
       <emu-alg>
         1. Let _value_ be *undefined*.
         1. Assert: _iteratorRecord_.[[Done]] is *false*.
@@ -10003,17 +10006,6 @@
       <emu-alg>
         1. Let _formals_ be the |ArrowFormalParameters| that is covered by |CoverParenthesizedExpressionAndArrowParameterList|.
         1. Return ? IteratorBindingInitialization of _formals_ with arguments _iteratorRecord_ and _envRecord_.
-      </emu-alg>
-      <emu-grammar>
-        AsyncArrowBindingIdentifier : BindingIdentifier
-      </emu-grammar>
-      <emu-alg>
-        1. Let _value_ be *undefined*.
-        1. Assert: _iteratorRecord_.[[Done]] is *false*.
-        1. Let _next_ be ? IteratorStepValue(_iteratorRecord_).
-        1. If _next_ is not ~done~, then
-          1. Set _value_ to _next_.
-        1. Return ? BindingInitialization of |BindingIdentifier| with arguments _value_ and _envRecord_.
       </emu-alg>
     </emu-clause>
 
@@ -21192,9 +21184,11 @@
           `{` AssignmentPropertyList[?Yield, ?Await] `,` AssignmentRestProperty[?Yield, ?Await] `}`
 
         ArrayAssignmentPattern[Yield, Await] :
-          `[` Elision? AssignmentRestElement[?Yield, ?Await]? `]`
-          `[` AssignmentElementList[?Yield, ?Await] `]`
-          `[` AssignmentElementList[?Yield, ?Await] `,` Elision? AssignmentRestElement[?Yield, ?Await]? `]`
+          `[` Elision? `]`
+          `[` Elision? AssignmentRestElement[?Yield, ?Await] `]`
+          `[` AssignmentElementList[?Yield, ?Await] `,`? `]`
+          `[` AssignmentElementList[?Yield, ?Await] `,` Elision `]`
+          `[` AssignmentElementList[?Yield, ?Await] `,` Elision? AssignmentRestElement[?Yield, ?Await] `]`
 
         AssignmentRestProperty[Yield, Await] :
           `...` DestructuringAssignmentTarget[?Yield, ?Await]
@@ -21280,53 +21274,70 @@
           1. Let _excludedNames_ be ? PropertyDestructuringAssignmentEvaluation of |AssignmentPropertyList| with argument _value_.
           1. Return ? RestDestructuringAssignmentEvaluation of |AssignmentRestProperty| with arguments _value_ and _excludedNames_.
         </emu-alg>
-        <emu-grammar>ArrayAssignmentPattern : `[` `]`</emu-grammar>
+        <emu-grammar>ArrayAssignmentPattern : `[` Elision? `]`</emu-grammar>
         <emu-alg>
           1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
-          1. Return ? IteratorClose(_iteratorRecord_, NormalCompletion(~unused~)).
-        </emu-alg>
-        <emu-grammar>ArrayAssignmentPattern : `[` Elision `]`</emu-grammar>
-        <emu-alg>
-          1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
-          1. Let _result_ be Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
+          1. Let _result_ be NormalCompletion(~unused~).
+          1. If |Elision| is present, then
+            1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
+            1. If _result_ is an abrupt completion, then
+              1. Assert: _iteratorRecord_.[[Done]] is *true*.
+              1. Return ? _result_.
           1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
-          1. Return _result_.
+          1. Return ? _result_.
         </emu-alg>
         <emu-grammar>ArrayAssignmentPattern : `[` Elision? AssignmentRestElement `]`</emu-grammar>
         <emu-alg>
           1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
+          1. Let _result_ be NormalCompletion(~unused~).
           1. If |Elision| is present, then
-            1. Let _status_ be Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
-            1. If _status_ is an abrupt completion, then
+            1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
+            1. If _result_ is an abrupt completion, then
               1. Assert: _iteratorRecord_.[[Done]] is *true*.
-              1. Return ? _status_.
-          1. Let _result_ be Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with argument _iteratorRecord_).
+              1. Return ? _result_.
+          1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with argument _iteratorRecord_).
           1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
-          1. Return _result_.
+          1. Return ? _result_.
         </emu-alg>
-        <emu-grammar>ArrayAssignmentPattern : `[` AssignmentElementList `]`</emu-grammar>
+        <emu-grammar>ArrayAssignmentPattern : `[` AssignmentElementList `,`? `]`</emu-grammar>
         <emu-alg>
           1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
           1. Let _result_ be Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with argument _iteratorRecord_).
+          1. If _result_ is an abrupt completion, then
+            1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
+            1. Return ? _result_.
           1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
-          1. Return _result_.
+          1. Return ? _result_.
         </emu-alg>
-        <emu-grammar>ArrayAssignmentPattern : `[` AssignmentElementList `,` Elision? AssignmentRestElement? `]`</emu-grammar>
+        <emu-grammar>ArrayAssignmentPattern : `[` AssignmentElementList `,` Elision `]`</emu-grammar>
         <emu-alg>
           1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
-          1. Let _status_ be Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with argument _iteratorRecord_).
-          1. If _status_ is an abrupt completion, then
-            1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _status_).
-            1. Return ? _status_.
+          1. Let _result_ be Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with argument _iteratorRecord_).
+          1. If _result_ is an abrupt completion, then
+            1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
+            1. Return ? _result_.
+          1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
+          1. If _result_ is an abrupt completion, then
+            1. Assert: _iteratorRecord_.[[Done]] is *true*.
+            1. Return ? _result_.
+          1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
+          1. Return ? _result_.
+        </emu-alg>
+        <emu-grammar>ArrayAssignmentPattern : `[` AssignmentElementList `,` Elision? AssignmentRestElement `]`</emu-grammar>
+        <emu-alg>
+          1. Let _iteratorRecord_ be ? GetIterator(_value_, ~sync~).
+          1. Let _result_ be Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with argument _iteratorRecord_).
+          1. If _result_ is an abrupt completion, then
+            1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
+            1. Return ? _result_.
           1. If |Elision| is present, then
-            1. Set _status_ to Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
-            1. If _status_ is an abrupt completion, then
+            1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with argument _iteratorRecord_).
+            1. If _result_ is an abrupt completion, then
               1. Assert: _iteratorRecord_.[[Done]] is *true*.
-              1. Return ? _status_.
-          1. If |AssignmentRestElement| is present, then
-            1. Set _status_ to Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with argument _iteratorRecord_).
-          1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _status_).
-          1. Return ? _status_.
+              1. Return ? _result_.
+          1. Set _result_ to Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with argument _iteratorRecord_).
+          1. If _iteratorRecord_.[[Done]] is *false*, return ? IteratorClose(_iteratorRecord_, _result_).
+          1. Return ? _result_.
         </emu-alg>
       </emu-clause>
 
@@ -21943,9 +21954,11 @@
           `{` BindingPropertyList[?Yield, ?Await] `,` BindingRestProperty[?Yield, ?Await] `}`
 
         ArrayBindingPattern[Yield, Await] :
-          `[` Elision? BindingRestElement[?Yield, ?Await]? `]`
-          `[` BindingElementList[?Yield, ?Await] `]`
-          `[` BindingElementList[?Yield, ?Await] `,` Elision? BindingRestElement[?Yield, ?Await]? `]`
+          `[` Elision? `]`
+          `[` Elision? BindingRestElement[?Yield, ?Await] `]`
+          `[` BindingElementList[?Yield, ?Await] `,`? `]`
+          `[` BindingElementList[?Yield, ?Await] `,` Elision `]`
+          `[` BindingElementList[?Yield, ?Await] `,` Elision? BindingRestElement[?Yield, ?Await] `]`
 
         BindingRestProperty[Yield, Await] :
           `...` BindingIdentifier[?Yield, ?Await]
@@ -23681,7 +23694,7 @@
       <emu-alg>
         1. Return ContainsExpression of |BindingRestElement|.
       </emu-alg>
-      <emu-grammar>ArrayBindingPattern : `[` BindingElementList `,` Elision? `]`</emu-grammar>
+      <emu-grammar>ArrayBindingPattern : `[` BindingElementList `,` Elision `]`</emu-grammar>
       <emu-alg>
         1. Return ContainsExpression of |BindingElementList|.
       </emu-alg>
