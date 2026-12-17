@@ -727,7 +727,7 @@
       <h1>
         CalendarISOToDate (
           _calendar_: a known calendar type,
-          _isoDate_: an in-range Year-Month ISO Date Record,
+          _isoDate_: an in-range ISO Date Record,
         ): a Calendar Date Record
       </h1>
       <dl class="header">
@@ -748,6 +748,42 @@
               [[DayOfWeek]]: ISODayOfWeek(_isoDate_),
               [[DayOfYear]]: ISODayOfYear(_isoDate_),
               [[WeekOfYear]]: ISOWeekOfYear(_isoDate_),
+              [[DaysInWeek]]: 7,
+              [[DaysInMonth]]: ISODaysInMonth(_isoDate_.[[Year]], _isoDate_.[[Month]]),
+              [[DaysInYear]]: _daysInYear_,
+              [[MonthsInYear]]: 12,
+              [[InLeapYear]]: _inLeapYear_
+            }.
+        1. Return NonISOCalendarISOToDate(_calendar_, _isoDate_).
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-calendarisotoyearmonth" type="abstract operation">
+      <h1>
+        CalendarISOToYearMonth (
+          _calendar_: a known calendar type,
+          _isoDate_: an in-range Year-Month ISO Date Record,
+        ): a Calendar Date Record
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>This operation is identical to CalendarISOToDate, except that fields that will never be read in PlainYearMonth calculations are filled with default values. It exists solely in order to distinguish its input type, so that ISODayOfWeek, ISODayOfYear, and ISOWeekOfYear are never called with in-range Year-Month ISO Date Records.</dd>
+      </dl>
+      <emu-alg>
+        1. If _calendar_ is *"iso8601"*, then
+          1. Let _inLeapYear_ be IsLeapYear(_isoDate_.[[Year]]).
+          1. If _inLeapYear_ is *true*, let _daysInYear_ be 366; else let _daysInYear_ be 365.
+          1. Let _noWeekOfYear_ be the Year-Week Record { [[Week]]: ~empty~, [[Year]]: ~empty~ }.
+          1. Return the Calendar Date Record {
+              [[Era]]: ~empty~,
+              [[EraYear]]: ~empty~,
+              [[Year]]: _isoDate_.[[Year]],
+              [[Month]]: _isoDate_.[[Month]],
+              [[MonthCode]]: CreateMonthCode(_isoDate_.[[Month]], *false*),
+              [[Day]]: 1,
+              [[DayOfWeek]]: 1,
+              [[DayOfYear]]: 1,
+              [[WeekOfYear]]: _noWeekOfYear_,
               [[DaysInWeek]]: 7,
               [[DaysInMonth]]: ISODaysInMonth(_isoDate_.[[Year]], _isoDate_.[[Month]]),
               [[DaysInYear]]: _daysInYear_,
@@ -1575,7 +1611,7 @@
     <emu-clause id="sec-isoweekofyear" type="abstract operation">
       <h1>
         ISOWeekOfYear (
-          _isoDate_: an in-range Year-Month ISO Date Record,
+          _isoDate_: an in-range ISO Date Record,
         ): a Year-Week Record
       </h1>
       <dl class="header">
@@ -1596,6 +1632,7 @@
         1. If _week_ &lt; 1, then
           1. NOTE: This is the last week of the previous year.
           1. Let _jan1st_ be ! CreateISODateRecord(_year_, 1, 1).
+          1. Assert: ISODateWithinLimits(_jan1st_) is *true*.
           1. Let _dayOfJan1st_ be ISODayOfWeek(_jan1st_).
           1. If _dayOfJan1st_ = _friday_, then
             1. Return the Year-Week Record { [[Week]]: _maxWeekNumber_, [[Year]]: _year_ - 1 }.
@@ -1617,7 +1654,7 @@
     <emu-clause id="sec-isodayofyear" type="abstract operation">
       <h1>
         ISODayOfYear (
-          _isoDate_: an in-range Year-Month ISO Date Record,
+          _isoDate_: an in-range ISO Date Record,
         ): an integer
       </h1>
       <dl class="header">
@@ -1633,7 +1670,7 @@
     <emu-clause id="sec-isodayofweek" type="abstract operation">
       <h1>
         ISODayOfWeek (
-          _isoDate_: an ISO Date Record,
+          _isoDate_: an in-range ISO Date Record,
         ): an integer
       </h1>
       <dl class="header">
@@ -1758,8 +1795,8 @@
       <h1>
         ISODateToFields (
           _calendar_: a known calendar type,
-          _isoDate_: an in-range Year-Month ISO Date Record,
-          _type_: ~date~, ~year-month~, or ~month-day~,
+          _isoDate_: an in-range ISO Date Record,
+          _type_: ~date~ or ~month-day~,
         ): a Calendar Fields Record
       </h1>
       <dl class="header">
@@ -1785,11 +1822,42 @@
           }.
         1. Let _calendarDate_ be CalendarISOToDate(_calendar_, _isoDate_).
         1. Set _fields_.[[MonthCode]] to _calendarDate_.[[MonthCode]].
-        1. If _type_ is either ~month-day~ or ~date~, then
-          1. Set _fields_.[[Day]] to _calendarDate_.[[Day]].
-        1. If _type_ is either ~year-month~ or ~date~, then
+        1. Set _fields_.[[Day]] to _calendarDate_.[[Day]].
+        1. If _type_ is ~date~, then
           1. Set _fields_.[[Year]] to _calendarDate_.[[Year]].
         1. Return _fields_.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-isoyearmonthtofields" type="abstract operation">
+      <h1>
+        ISOYearMonthToFields (
+          _calendar_: a known calendar type,
+          _isoDate_: an in-range Year-Month ISO Date Record,
+        ): a Calendar Fields Record
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>This operation is similar to ISODateToFields but exists in order to distinguish its input type.</dd>
+      </dl>
+      <emu-alg>
+        1. Let _calendarDate_ be CalendarISOToYearMonth(_calendar_, _isoDate_).
+        1. Return the Calendar Fields Record {
+          [[Era]]: ~empty~,
+          [[EraYear]]: ~empty~,
+          [[Year]]: _calendarDate_.[[Year]],
+          [[Month]]: ~empty~,
+          [[MonthCode]]: _calendarDate_.[[MonthCode]],
+          [[Day]]: ~empty~,
+          [[Hour]]: ~empty~,
+          [[Minute]]: ~empty~,
+          [[Second]]: ~empty~,
+          [[Millisecond]]: ~empty~,
+          [[Microsecond]]: ~empty~,
+          [[Nanosecond]]: ~empty~,
+          [[OffsetString]]: ~empty~,
+          [[TimeZone]]: ~empty~
+          }.
       </emu-alg>
     </emu-clause>
 
