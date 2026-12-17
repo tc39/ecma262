@@ -120,6 +120,7 @@
   committee: 39
   location: https://tc39.es/ecma262/
   markEffects: true
+  maxClauseDepth: 7
   boilerplate:
     copyright: alternative
 </pre>
@@ -1823,12 +1824,12 @@
               1. If _x_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *NaN*.
               1. If _x_ > *+0*<sub>𝔽</sub>, return _y_.
               1. Return -_y_.
-            1. If _x_ is *-0*<sub>𝔽</sub>, then
-              1. If _y_ is *-0*<sub>𝔽</sub> or _y_ &lt; *-0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
-              1. Return *-0*<sub>𝔽</sub>.
-            1. If _y_ is *-0*<sub>𝔽</sub>, then
-              1. If _x_ &lt; *-0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
-              1. Return *-0*<sub>𝔽</sub>.
+            1. If _x_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, then
+              1. If _y_ is *-0*<sub>𝔽</sub> or _y_ &lt; *-0*<sub>𝔽</sub>, return -_x_.
+              1. Return _x_.
+            1. If _y_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, then
+              1. If _x_ &lt; *-0*<sub>𝔽</sub>, return -_y_.
+              1. Return _y_.
             1. Return 𝔽(ℝ(_x_) × ℝ(_y_)).
           </emu-alg>
           <emu-note>
@@ -7272,9 +7273,9 @@
         1. If _method_ is present, then
           1. Assert: _value_ is *undefined*.
           1. Let _resource_ be the DisposableResource Record { [[ResourceValue]]: *undefined*, [[Kind]]: _kind_, [[DisposeMethod]]: _method_ }.
-        1. Else if _value_ is either *null* or *undefined*, then
+        1. Else if _value_ is either *undefined* or *null*, then
           1. If _kind_ is ~sync-dispose~, return ~unused~.
-          1. NOTE: When _value_ is either *null* or *undefined* and _kind_ is ~async-dispose~, we record that the resource was evaluated to ensure we will still perform an Await when resources are later disposed.
+          1. NOTE: When _value_ is either *undefined* or *null* and _kind_ is ~async-dispose~, we record that the resource was evaluated to ensure we will still perform an Await when resources are later disposed.
           1. Let _resource_ be the DisposableResource Record { [[ResourceValue]]: *undefined*, [[Kind]]: ~async-dispose~, [[DisposeMethod]]: *undefined* }.
         1. Else,
           1. Set _method_ to ? GetDisposeMethod(_value_, _kind_).
@@ -14197,6 +14198,7 @@
           1. Let _resultsClosure_ be a new Abstract Closure with no parameters that captures _func_, _thisArg_, _argList_, and _newTarget_ and performs the following steps when called:
             1. Let _result_ be the Completion Record that is <emu-meta effects="user-code">the result of evaluating</emu-meta> _func_ in a manner that conforms to the specification of _func_. If _thisArg_ is ~uninitialized~, the *this* value is uninitialized; else _thisArg_ provides the *this* value. _argList_ provides the named parameters. _newTarget_ provides the NewTarget value.
             1. NOTE: If _func_ is defined in this document, “the specification of _func_” is the behaviour specified for it via algorithm steps or other means.
+            1. If _result_ is a normal completion, return ReturnCompletion(_result_.[[Value]]).
             1. Return Completion(_result_).
           1. Perform AsyncFunctionStart(_promiseCapability_, _resultsClosure_).
           1. Remove _calleeContext_ from the execution context stack and restore _callerContext_ as the running execution context.
@@ -29376,7 +29378,7 @@
           <ul>
             <li>It must return a List of Strings, each indicating a supported attribute.</li>
 
-            <li>Each time this operation is called, it must return the same List with the same contents in the same order.</li>
+            <li>Each time this operation is called, it must return a List with the same contents in the same order.</li>
           </ul>
 
           <p>The default implementation of HostGetSupportedImportAttributes is to return a new empty List.</p>
@@ -32241,7 +32243,7 @@
   <emu-clause id="sec-error-objects">
     <h1>Error Objects</h1>
     <p>Instances of Error objects are thrown as exceptions when runtime errors occur. The Error objects may also serve as base objects for user-defined exception classes.</p>
-    <p>When an ECMAScript implementation detects a runtime error, it throws a new instance of one of the _NativeError_ objects defined in <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref> or a new instance of either the AggregateError object defined in <emu-xref href="#sec-aggregate-error-objects"></emu-xref>, or the SuppressedError object defined in <emu-xref href="#sec-suppressederror-objects"></emu-xref>. Each of these objects has the structure described below, differing only in the name used as the constructor name instead of _NativeError_, in the *"name"* property of the prototype object, in the implementation-defined *"message"* property of the prototype object, and in the presence of the %AggregateError%-specific *"errors"* property or the %SuppressedError%-specific *"error"* and *"suppressed"* properties.</p>
+    <p>When an ECMAScript implementation detects a runtime error, it throws a new instance of one of the _NativeError_ objects defined in <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref>, of the AggregateError object defined in <emu-xref href="#sec-aggregate-error-objects"></emu-xref>, or of the SuppressedError object defined in <emu-xref href="#sec-suppressederror-objects"></emu-xref>.</p>
 
     <emu-clause id="sec-error-constructor">
       <h1>The Error Constructor</h1>
@@ -32342,7 +32344,7 @@
 
     <emu-clause id="sec-native-error-types-used-in-this-standard">
       <h1>Native Error Types Used in This Standard</h1>
-      <p>A new instance of one of the _NativeError_ objects below or of either the AggregateError object or SuppressedError object is thrown when a runtime error is detected. All _NativeError_ objects share the same structure, as described in <emu-xref href="#sec-nativeerror-object-structure"></emu-xref>.</p>
+      <p>A new instance of one of the _NativeError_ objects below, of the AggregateError object, or of the SuppressedError object is thrown when a runtime error is detected. All _NativeError_ objects share the same structure, as described in <emu-xref href="#sec-nativeerror-object-structure"></emu-xref>.</p>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-evalerror">
         <h1>EvalError</h1>
@@ -35754,7 +35756,7 @@ THH:mm:ss.sss
         <emu-clause id="sec-timezoneestring" type="abstract operation">
           <h1>
             TimeZoneString (
-              _tv_: an integral Number,
+              _tv_: a finite time value,
             ): a String
           </h1>
           <dl class="header">
@@ -35782,7 +35784,7 @@ THH:mm:ss.sss
         <emu-clause id="sec-todatestring" type="abstract operation">
           <h1>
             ToDateString (
-              _tv_: an integral Number or *NaN*,
+              _tv_: a time value,
             ): a String
           </h1>
           <dl class="header">
@@ -39351,7 +39353,7 @@ THH:mm:ss.sss
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It returns a String representing a |Pattern| for matching _codePoint_. If _codePoint_ is white space or an ASCII punctuator, the returned value is an escape sequence. Otherwise, the returned value is a String representation of _codePoint_ itself.</dd>
+            <dd>It returns a String representing a |Pattern| for matching _codePoint_. The result is either an escape sequence or the UTF-16 encoding of _codePoint_.</dd>
           </dl>
 
           <emu-alg>
@@ -39901,6 +39903,7 @@ THH:mm:ss.sss
               1. Set _lastIndex_ to AdvanceStringIndex(_string_, _lastIndex_, _fullUnicode_).
             1. Else,
               1. Assert: _result_ is a MatchState.
+              1. If _fullUnicode_ is *true*, set _lastIndex_ to GetStringIndex(_string_, _inputIndex_).
               1. Set _matchSucceeded_ to *true*.
           1. Let _endIndex_ be _result_.[[EndIndex]].
           1. If _fullUnicode_ is *true*, set _endIndex_ to GetStringIndex(_string_, _endIndex_).
@@ -40076,7 +40079,7 @@ THH:mm:ss.sss
         </dl>
         <emu-alg>
           1. Let _n_ be the number of elements in _indices_.
-          1. Assert: _n_ &lt; 2<sup>32</sup> - 1.
+          1. Assert: _n_ ≤ 2<sup>32</sup> - 1.
           1. Assert: _groupNames_ has _n_ - 1 elements.
           1. NOTE: The _groupNames_ List contains elements aligned with the _indices_ List starting at _indices_[1].
           1. Let _array_ be ! ArrayCreate(_n_).
@@ -41354,6 +41357,7 @@ THH:mm:ss.sss
           1. [id="step-array-sort-comparefn"] If _comparator_ is not *undefined* and IsCallable(_comparator_) is *false*, throw a *TypeError* exception.
           1. Let _obj_ be ? ToObject(*this* value).
           1. [id="step-array-sort-len"] Let _length_ be ? LengthOfArrayLike(_obj_).
+          1. If _length_ ≤ 1, return _obj_.
           1. Let _sortCompare_ be a new Abstract Closure with parameters (_x_, _y_) that captures _comparator_ and performs the following steps when called:
             1. Return ? CompareArrayElements(_x_, _y_, _comparator_).
           1. [id="step-array-sortindexedproperties"] Let _sortedList_ be ? SortIndexedProperties(_obj_, _length_, _sortCompare_, ~skip-holes~).
