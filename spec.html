@@ -2770,10 +2770,10 @@
               <td>
                 [[GetOwnProperty]] (
                   _propertyKey_: a property key,
-                ): either a normal completion containing either a Property Descriptor or *undefined*, or a throw completion
+                ): either a normal completion containing either a fully populated Property Descriptor or *undefined*, or a throw completion
               </td>
               <td>
-                It returns a Property Descriptor for the own property of this object whose key is _propertyKey_, or *undefined* if no such property exists.
+                It returns a fully populated Property Descriptor for the own property of this object whose key is _propertyKey_, or *undefined* if no such property exists.
               </td>
               <td>
                 Within this specification it has definitions in the following types; hosts may provide additional types with their own definitions:
@@ -2981,13 +2981,10 @@
         <h2>[[GetOwnProperty]] ( _propertyKey_ )</h2>
         <ul>
           <li>
-            The normal return type is either Property Descriptor or Undefined.
+            The normal return type is either fully populated Property Descriptor or Undefined.
           </li>
           <li>
-            If the return value is a Property Descriptor, it must be a fully populated Property Descriptor.
-          </li>
-          <li>
-            If _propertyKey_ is described as a non-configurable, non-writable own data property, all future calls to [[GetOwnProperty]] ( _propertyKey_ ) must return Property Descriptor whose [[Value]] is SameValue as _propertyKey_'s [[Value]] attribute.
+            If _propertyKey_ is described as a non-configurable, non-writable own data property, all future calls to [[GetOwnProperty]] ( _propertyKey_ ) must return a Property Descriptor whose [[Value]] is SameValue as _propertyKey_'s [[Value]] attribute.
           </li>
           <li>
             If _propertyKey_'s attributes other than [[Writable]] and [[Value]] may change over time, or if the property might be deleted, then _propertyKey_'s [[Configurable]] attribute must be *true*.
@@ -3000,7 +2997,7 @@
           </li>
         </ul>
         <emu-note>
-          <p>As a consequence of the third invariant, if a property is described as a data property and it may return different values over time, then either or both of the [[Writable]] and [[Configurable]] attributes must be *true* even if no mechanism to change the value is exposed via the other essential internal methods.</p>
+          <p>As a consequence of the second invariant, if a property is described as a data property and it may return different values over time, then either or both of the [[Writable]] and [[Configurable]] attributes must be *true* even if no mechanism to change the value is exposed via the other essential internal methods.</p>
         </emu-note>
         <h2>[[DefineOwnProperty]] ( _propertyKey_, _propertyDesc_ )</h2>
         <ul>
@@ -4454,14 +4451,15 @@
         </dl>
         <emu-alg>
           1. Let _like_ be the Record { [[Value]]: *undefined*, [[Writable]]: *false*, [[Getter]]: *undefined*, [[Setter]]: *undefined*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.
-          1. If IsGenericDescriptor(_propertyDesc_) is *true* or IsDataDescriptor(_propertyDesc_) is *true*, then
-            1. If _propertyDesc_ does not have a [[Value]] field, set _propertyDesc_.[[Value]] to _like_.[[Value]].
-            1. If _propertyDesc_ does not have a [[Writable]] field, set _propertyDesc_.[[Writable]] to _like_.[[Writable]].
-          1. Else,
+          1. If IsAccessorDescriptor(_propertyDesc_) is *true*, then
             1. If _propertyDesc_ does not have a [[Getter]] field, set _propertyDesc_.[[Getter]] to _like_.[[Getter]].
             1. If _propertyDesc_ does not have a [[Setter]] field, set _propertyDesc_.[[Setter]] to _like_.[[Setter]].
+          1. Else,
+            1. If _propertyDesc_ does not have a [[Value]] field, set _propertyDesc_.[[Value]] to _like_.[[Value]].
+            1. If _propertyDesc_ does not have a [[Writable]] field, set _propertyDesc_.[[Writable]] to _like_.[[Writable]].
           1. If _propertyDesc_ does not have an [[Enumerable]] field, set _propertyDesc_.[[Enumerable]] to _like_.[[Enumerable]].
           1. If _propertyDesc_ does not have a [[Configurable]] field, set _propertyDesc_.[[Configurable]] to _like_.[[Configurable]].
+          1. Assert: _propertyDesc_ is a fully populated Property Descriptor.
           1. Return ~unused~.
         </emu-alg>
       </emu-clause>
@@ -6197,10 +6195,10 @@
           1. For each element _key_ of _keys_, do
             1. Let _currentDesc_ be ? <emu-meta effects="user-code">_obj_.[[GetOwnProperty]](_key_)</emu-meta>.
             1. If _currentDesc_ is not *undefined*, then
-              1. If IsAccessorDescriptor(_currentDesc_) is *true*, then
-                1. Let _propertyDesc_ be the PropertyDescriptor { [[Configurable]]: *false* }.
-              1. Else,
+              1. If IsDataDescriptor(_currentDesc_) is *true*, then
                 1. Let _propertyDesc_ be the PropertyDescriptor { [[Configurable]]: *false*, [[Writable]]: *false* }.
+              1. Else,
+                1. Let _propertyDesc_ be the PropertyDescriptor { [[Configurable]]: *false* }.
               1. Perform ? DefinePropertyOrThrow(_obj_, _key_, _propertyDesc_).
         1. Return *true*.
       </emu-alg>
@@ -11431,7 +11429,7 @@
             1. Let _existingProperty_ be ? <emu-meta effects="user-code">_globalObj_.[[GetOwnProperty]](_name_)</emu-meta>.
             1. If _existingProperty_ is *undefined*, return ? IsExtensible(_globalObj_).
             1. If _existingProperty_.[[Configurable]] is *true*, return *true*.
-            1. If IsDataDescriptor(_existingProperty_) is *true* and _existingProperty_ has attribute values { [[Writable]]: *true*, [[Enumerable]]: *true* }, return *true*.
+            1. If IsDataDescriptor(_existingProperty_) is *true* and _existingProperty_.[[Writable]] is *true* and _existingProperty_.[[Enumerable]] is *true*, return *true*.
             1. Return *false*.
           </emu-alg>
         </emu-clause>
@@ -12935,7 +12933,7 @@
       <h1>
         [[GetOwnProperty]] (
           _propertyKey_: a property key,
-        ): a normal completion containing either a Property Descriptor or *undefined*
+        ): a normal completion containing either a fully populated Property Descriptor or *undefined*
       </h1>
       <dl class="header">
         <dt>for</dt>
@@ -12950,7 +12948,7 @@
           OrdinaryGetOwnProperty (
             _obj_: an Object,
             _propertyKey_: a property key,
-          ): a Property Descriptor or *undefined*
+          ): a fully populated Property Descriptor or *undefined*
         </h1>
         <dl class="header">
         </dl>
@@ -12967,6 +12965,7 @@
             1. Set _propertyDesc_.[[Setter]] to the value of _ownProperty_'s [[Setter]] attribute.
           1. Set _propertyDesc_.[[Enumerable]] to the value of _ownProperty_'s [[Enumerable]] attribute.
           1. Set _propertyDesc_.[[Configurable]] to the value of _ownProperty_'s [[Configurable]] attribute.
+          1. Assert: _propertyDesc_ is a fully populated Property Descriptor.
           1. Return _propertyDesc_.
         </emu-alg>
       </emu-clause>
@@ -13208,6 +13207,7 @@
               1. Assert: _receiver_ does not currently have a property _propertyKey_.
               1. Return ? CreateDataProperty(_receiver_, _propertyKey_, _value_).
             1. If IsAccessorDescriptor(_existingDesc_) is *true*, return *false*.
+            1. Assert: IsDataDescriptor(_existingDesc_) is *true*.
             1. If _existingDesc_.[[Writable]] is *false*, return *false*.
             1. Let _valueDesc_ be the PropertyDescriptor { [[Value]]: _value_ }.
             1. Return ? <emu-meta effects="user-code">_receiver_.[[DefineOwnProperty]](_propertyKey_, _valueDesc_)</emu-meta>.
@@ -14540,7 +14540,7 @@
         <h1>
           [[GetOwnProperty]] (
             _propertyKey_: a property key,
-          ): a normal completion containing either a Property Descriptor or *undefined*
+          ): a normal completion containing either a fully populated Property Descriptor or *undefined*
         </h1>
         <dl class="header">
           <dt>for</dt>
@@ -14625,7 +14625,7 @@
           StringGetOwnProperty (
             _string_: a String exotic object,
             _propertyKey_: a property key,
-          ): a Property Descriptor or *undefined*
+          ): a fully populated Property Descriptor or *undefined*
         </h1>
         <dl class="header">
         </dl>
@@ -14674,7 +14674,7 @@
         <h1>
           [[GetOwnProperty]] (
             _propertyKey_: a property key,
-          ): a normal completion containing either a Property Descriptor or *undefined*
+          ): a normal completion containing either a fully populated Property Descriptor or *undefined*
         </h1>
         <dl class="header">
           <dt>for</dt>
@@ -14929,7 +14929,7 @@
         <h1>
           [[GetOwnProperty]] (
             _propertyKey_: a property key,
-          ): a normal completion containing either a Property Descriptor or *undefined*
+          ): a normal completion containing either a fully populated Property Descriptor or *undefined*
         </h1>
         <dl class="header">
           <dt>for</dt>
@@ -15435,7 +15435,7 @@
         <h1>
           [[GetOwnProperty]] (
             _propertyKey_: a property key,
-          ): either a normal completion containing either a Property Descriptor or *undefined*, or a throw completion
+          ): either a normal completion containing either a fully populated Property Descriptor or *undefined*, or a throw completion
         </h1>
         <dl class="header">
           <dt>for</dt>
@@ -15914,7 +15914,7 @@
       <h1>
         [[GetOwnProperty]] (
           _propertyKey_: a property key,
-        ): either a normal completion containing either a Property Descriptor or *undefined*, or a throw completion
+        ): either a normal completion containing either a fully populated Property Descriptor or *undefined*, or a throw completion
       </h1>
       <dl class="header">
         <dt>for</dt>
@@ -15940,6 +15940,7 @@
         1. Let _extensibleTarget_ be ? IsExtensible(_target_).
         1. Let _resultDesc_ be ? ToPropertyDescriptor(_trapResultObj_).
         1. Perform CompletePropertyDescriptor(_resultDesc_).
+        1. Assert: _resultDesc_ is a fully populated Property Descriptor.
         1. Let _valid_ be IsCompatiblePropertyDescriptor(_extensibleTarget_, _resultDesc_, _targetDesc_).
         1. If _valid_ is *false*, throw a *TypeError* exception.
         1. If _resultDesc_.[[Configurable]] is *false*, then
@@ -15954,7 +15955,7 @@
         <p>[[GetOwnProperty]] for Proxy objects enforces the following invariants:</p>
         <ul>
           <li>
-            The result of [[GetOwnProperty]] must be either a Property Descriptor or *undefined*.
+            The result of [[GetOwnProperty]] must be either a fully populated Property Descriptor or *undefined*.
           </li>
           <li>
             A property cannot be reported as non-existent, if it exists as a non-configurable own property of the target object.
