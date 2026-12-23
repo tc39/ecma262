@@ -2687,7 +2687,7 @@
         <p>The actual semantics of objects, in ECMAScript, are specified via algorithms called <em>internal methods</em>. Each object in an ECMAScript engine is associated with a set of internal methods that defines its runtime behaviour. These internal methods are not part of the ECMAScript language. They are defined by this specification purely for expository purposes. However, each object within an implementation of ECMAScript must behave as specified by the internal methods associated with it. The exact manner in which this is accomplished is determined by the implementation.</p>
         <p>Internal method names are polymorphic. This means that different object values may perform different algorithms when a common internal method name is invoked upon them. That actual object upon which an internal method is invoked is the “target” of the invocation. If, at runtime, the implementation of an algorithm attempts to use an internal method of an object that the object does not support, a *TypeError* exception is thrown.</p>
         <p>Internal slots correspond to internal state that is associated with objects, Symbols, or Private Names and used by various ECMAScript specification algorithms. Internal slots are not object properties and they are not inherited. Depending upon the specific internal slot specification, such state may consist of values of any ECMAScript language type or of specific ECMAScript specification type values. Unless explicitly specified otherwise, internal slots are allocated as part of the process of creating an object, Symbol, or Private Name and may not be dynamically added. Unless specified otherwise, the initial value of an internal slot is the value *undefined*. Various algorithms within this specification create values that have internal slots. However, the ECMAScript language provides no direct way to manipulate internal slots.</p>
-        <p>All objects have an internal slot named [[PrivateElements]], which is a List of PrivateElements. This List represents the values of the private fields, methods, and accessors for the object. Initially, it is an empty List.</p>
+        <p>All objects have a [[PrivateElements]] internal slot whose value is a List of PrivateElements. This List represents the values of the private fields, methods, and accessors for the object. Initially, it is an empty List.</p>
         <p>Internal methods and internal slots are identified within this specification using names enclosed in double square brackets [[ ]].</p>
         <p><emu-xref href="#table-essential-internal-methods"></emu-xref> summarizes the <em>essential internal methods</em> used by this specification that are applicable to all objects created or manipulated by ECMAScript code. Every object must have algorithms for all of the essential internal methods. However, all objects do not necessarily use the same algorithms for those methods.</p>
         <p>An <dfn id="ordinary-object" oldids="sec-ordinary-object" variants="ordinary objects">ordinary object</dfn> is an object that satisfies all of the following criteria:</p>
@@ -5899,7 +5899,7 @@
     <emu-clause id="sec-makebasicobject" type="abstract operation">
       <h1>
         MakeBasicObject (
-          _internalSlotsList_: a List of internal slot names,
+          _additionalInternalSlotsList_: a List of names of internal slots,
         ): an Object
       </h1>
       <dl class="header">
@@ -5908,7 +5908,8 @@
       </dl>
 
       <emu-alg>
-        1. Set _internalSlotsList_ to the list-concatenation of _internalSlotsList_ and « [[PrivateElements]] ».
+        1. Assert: _additionalInternalSlotsList_ does not contain [[PrivateElements]].
+        1. Let _internalSlotsList_ be the list-concatenation of « [[PrivateElements]] » and _additionalInternalSlotsList_.
         1. Let _obj_ be a newly created object with an internal slot for each name in _internalSlotsList_.
         1. NOTE: As described in <emu-xref href="#sec-object-internal-methods-and-internal-slots" title></emu-xref>, the initial value of each such internal slot is *undefined* unless specified otherwise.
         1. Set _obj_.[[PrivateElements]] to a new empty List.
@@ -12806,8 +12807,9 @@
 
   <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots">
     <h1>Ordinary Object Internal Methods and Internal Slots</h1>
-    <p>All ordinary objects have an internal slot called [[Prototype]]. The value of this internal slot is either *null* or an object and is used for implementing inheritance. Assume a property named _propertyKey_ is missing from an ordinary object _obj_ but exists on its [[Prototype]] object. If _propertyKey_ refers to a data property on the [[Prototype]] object, _obj_ inherits it for get access, making it behave as if _propertyKey_ was a property of _obj_. If _propertyKey_ refers to a writable data property on the [[Prototype]] object, set access of _propertyKey_ on _obj_ creates a new data property named _propertyKey_ on _obj_. If _propertyKey_ refers to a non-writable data property on the [[Prototype]] object, set access of _propertyKey_ on _obj_ fails. If _propertyKey_ refers to an accessor property on the [[Prototype]] object, the accessor is inherited by _obj_ for both get access and set access.</p>
-    <p>Every ordinary object has a Boolean-valued [[Extensible]] internal slot which is used to fulfill the extensibility-related internal method invariants specified in <emu-xref href="#sec-invariants-of-the-essential-internal-methods"></emu-xref>. Namely, once the value of an object's [[Extensible]] internal slot has been set to *false*, it is no longer possible to add properties to the object, to modify the value of the object's [[Prototype]] internal slot, or to subsequently change the value of [[Extensible]] to *true*.</p>
+    <p>In addition to the [[PrivateElements]] internal slot specified in <emu-xref href="#sec-object-internal-methods-and-internal-slots"></emu-xref>, all ordinary objects have [[Prototype]] and [[Extensible]] internal slots.</p>
+    <p>The value of [[Prototype]] is either *null* or an object, and is used for implementing inheritance. Assume a property named _propertyKey_ is missing from an ordinary object _obj_ but exists on its [[Prototype]] object. If _propertyKey_ refers to a data property on the [[Prototype]] object, _obj_ inherits it for get access, making it behave as if _propertyKey_ was a property of _obj_. If _propertyKey_ refers to a writable data property on the [[Prototype]] object, set access of _propertyKey_ on _obj_ creates a new data property named _propertyKey_ on _obj_. If _propertyKey_ refers to a non-writable data property on the [[Prototype]] object, set access of _propertyKey_ on _obj_ fails. If _propertyKey_ refers to an accessor property on the [[Prototype]] object, the accessor is inherited by _obj_ for both get access and set access.</p>
+    <p>The [[Extensible]] internal slot is used to fulfill the extensibility-related internal method invariants specified in <emu-xref href="#sec-invariants-of-the-essential-internal-methods"></emu-xref>. Namely, once the value of an object's [[Extensible]] internal slot has been set to *false*, it is no longer possible to add properties to the object, to modify the value of the object's [[Prototype]] internal slot, or to subsequently change the value of [[Extensible]] to *true*.</p>
     <p>In the following algorithm descriptions, assume _obj_ is an ordinary object, _propertyKey_ is a property key value, _value_ is any ECMAScript language value, and _propertyDesc_ is a Property Descriptor record.</p>
     <p>Each ordinary object internal method delegates to a similarly-named abstract operation. If such an abstract operation depends on another internal method, then the internal method is invoked on _obj_ rather than calling the similarly-named abstract operation directly. These semantics ensure that exotic objects have their overridden internal methods invoked when ordinary object internal methods are applied to them.</p>
 
@@ -13295,11 +13297,12 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to specify the runtime creation of new ordinary objects. _additionalInternalSlotsList_ contains the names of additional internal slots that must be defined as part of the object, beyond [[Prototype]] and [[Extensible]]. If _additionalInternalSlotsList_ is not provided, a new empty List is used.</dd>
+        <dd>It creates an ordinary object with _proto_ as its [[Prototype]]. _additionalInternalSlotsList_, if present, specifies the names of additional internal slots present on the object beyond those required by <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>.</dd>
       </dl>
       <emu-alg>
-        1. Let _internalSlotsList_ be « [[Prototype]], [[Extensible]] ».
-        1. If _additionalInternalSlotsList_ is present, set _internalSlotsList_ to the list-concatenation of _internalSlotsList_ and _additionalInternalSlotsList_.
+        1. If _additionalInternalSlotsList_ is not present, set _additionalInternalSlotsList_ to a new empty List.
+        1. Assert: _additionalInternalSlotsList_ does not contain [[Prototype]] or [[Extensible]].
+        1. Let _internalSlotsList_ be the list-concatenation of « [[Prototype]], [[Extensible]] » and _additionalInternalSlotsList_.
         1. Let _obj_ be MakeBasicObject(_internalSlotsList_).
         1. Set _obj_.[[Prototype]] to _proto_.
         1. Return _obj_.
